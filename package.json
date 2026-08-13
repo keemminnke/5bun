@@ -1,0 +1,49 @@
+{
+  "name": "fivebun-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "5BUN — local live inventory agent prototype (Consumer Agent ↔ Merchant Agent ↔ Customer Service Agent)",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:seed": "tsx src/db/seed.ts",
+    "db:reset": "rm -f data/5bun.db data/5bun.db-shm data/5bun.db-wal && npm run db:migrate && npm run db:seed",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "npm run build && playwright test",
+    "e2e:only": "playwright test",
+    "e2e:prepare": "rm -f data/e2e.db data/e2e.db-shm data/e2e.db-wal && tsx src/db/migrate.ts && tsx src/db/seed.ts",
+    "e2e:server": "npm run e2e:prepare && next start -p 3100",
+    "e2e:install": "playwright install chromium",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run e2e"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "drizzle-orm": "^0.44.2",
+    "next": "^15.5.0",
+    "openai": "^5.12.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.54.0",
+    "@tailwindcss/postcss": "^4.1.11",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "drizzle-kit": "^0.31.2",
+    "eslint": "^9.30.0",
+    "eslint-config-next": "^15.5.0",
+    "tailwindcss": "^4.1.11",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}

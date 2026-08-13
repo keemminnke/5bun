@@ -1,0 +1,241 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────
+   5BUN — warm cream ground, tone-on-tone magenta, thin line work.
+   Nothing on a consumer screen is pure black or pure grey: type,
+   rules and icons all sit in the same hue family as the page.
+   ───────────────────────────────────────────────────────────── */
+
+@font-face {
+  font-family: "Pretendard";
+  src: url("/fonts/PretendardVariable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Quicksand";
+  src: url("/fonts/Quicksand.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  /* Latin only — Pretendard picks up Hangul underneath. */
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+2000-206F,
+    U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  /* grounds */
+  --color-cream: #fdf4ea;
+  --color-cream-deep: #f9e9d6;
+  --color-blush: #fbe4ef;
+  --color-blush-deep: #f7d3e5;
+  --color-surface: #fffcf8;
+  --color-surface-tint: #fff6fa;
+
+  /* ink — tinted, never neutral grey */
+  --color-ink: #4c1533;
+  --color-ink-soft: #8c3a63;
+  --color-muted: #b5799a;
+
+  /* brand */
+  --color-magenta: #de2a83;
+  --color-magenta-deep: #b81d6b;
+  --color-magenta-bright: #f453a1;
+  --color-olive: #8fa02b;
+  --color-olive-deep: #6f8b1e;
+  --color-amber: #e08a16;
+  --color-amber-deep: #c2740a;
+  --color-rose: #e14a63;
+  --color-rose-deep: #cc2f4a;
+
+  /* hairlines */
+  --color-line: color-mix(in srgb, var(--color-magenta) 24%, transparent);
+  --color-line-soft: color-mix(in srgb, var(--color-magenta) 12%, transparent);
+
+  /* confidence */
+  --color-high: #6f8b1e;
+  --color-medium: #c2740a;
+  --color-low: #cc2f4a;
+
+  /* Aliases kept so screens written against the first palette re-tint automatically
+     instead of needing a rewrite. New code should use the names above. */
+  --color-bg: var(--color-cream);
+  --color-bg-soft: var(--color-surface-tint);
+  --color-surface-2: var(--color-surface-tint);
+  --color-surface-3: color-mix(in srgb, var(--color-magenta) 9%, transparent);
+  --color-ink-dim: var(--color-ink-soft);
+  --color-pink: var(--color-magenta);
+  --color-pink-bright: var(--color-magenta-bright);
+  --color-pink-deep: var(--color-magenta-deep);
+  --color-info: var(--color-magenta-deep);
+
+  --font-sans: "Quicksand", "Pretendard", ui-sans-serif, system-ui, -apple-system,
+    "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-display: "Quicksand", "Pretendard", ui-rounded, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Menlo", monospace;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* A page can switch its whole ground to blush without touching anything else. */
+.ground-blush {
+  background-color: var(--color-blush);
+}
+
+/* The merchant console keeps a denser, cooler ground so the two roles never blur. */
+.ground-console {
+  background-color: #f6f1ea;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-magenta) 22%, transparent);
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+::placeholder {
+  color: var(--color-muted);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-magenta);
+  outline-offset: 3px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-magenta) 25%, transparent);
+  border-radius: 999px;
+  border: 3px solid var(--color-cream);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-magenta) 40%, transparent);
+}
+
+/* ── ornament: the thin inset frame that wraps a page ─────────────────────── */
+
+.deco-rule {
+  height: 1px;
+  background: var(--color-line);
+}
+
+/* Ribbon band with arrow-head ends, from the reference's flavour selector. */
+.ribbon-band {
+  position: relative;
+  border-block: 1px solid var(--color-line);
+}
+.ribbon-band::before,
+.ribbon-band::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-block: 1px solid transparent;
+}
+
+@keyframes fivebun-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-rise {
+  animation: fivebun-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fivebun-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.82);
+  }
+}
+.animate-live {
+  animation: fivebun-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes fivebun-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.animate-sweep {
+  animation: fivebun-sweep 1.3s ease-in-out infinite;
+}
+
+@keyframes fivebun-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.animate-float {
+  animation: fivebun-float 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-live,
+  .animate-sweep,
+  .animate-float {
+    animation: none;
+  }
+}
+
+/* Numbers that must line up in tables and meters. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Phone frame used by the app showcase. */
+.device-frame {
+  border: 10px solid var(--color-magenta-deep);
+  border-radius: 34px;
+  overflow: hidden;
+  background: var(--color-surface);
+  box-shadow: 0 24px 60px -30px color-mix(in srgb, var(--color-magenta) 60%, transparent);
+}
