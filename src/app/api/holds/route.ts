@@ -10,6 +10,7 @@ import {
 import { uuid } from "@/lib/ids";
 import { DEMO_CUSTOMER_NAME, ensureSessionCookie, getSessionId } from "@/lib/session";
 import { nowIso } from "@/lib/time";
+import { normaliseLocale } from "@/lib/i18n";
 import type { HoldRequestMessage } from "@/lib/types";
 import type { HoldStatus } from "@/db/schema";
 
@@ -28,6 +29,8 @@ type CreateHoldBody = {
   customerNote?: string | null;
   /** The budget from the original search, so a rejection suggests nothing dearer. */
   maxPrice?: number | null;
+  /** The language the shop agent should write its decision sentence in. */
+  language?: string | null;
 };
 
 export async function POST(request: Request) {
@@ -65,6 +68,8 @@ export async function POST(request: Request) {
       customer_name: body.customerName?.trim() || DEMO_CUSTOMER_NAME,
       customer_note: body.customerNote?.trim() || null,
       max_price: Number(body.maxPrice) > 0 ? Math.round(Number(body.maxPrice)) : null,
+      // The decision sentence is written for whoever asked, not for the console.
+      language: normaliseLocale(body.language ?? undefined),
     };
 
     const response = requestHold(message, { idempotencyKey, now });

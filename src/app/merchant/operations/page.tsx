@@ -24,7 +24,7 @@ import {
   listRecommendations,
 } from "@/lib/merchant/operations";
 import { DEMO_STORE_ID } from "@/lib/session";
-import { formatClockKo, nowIso } from "@/lib/time";
+import { formatClock, nowIso } from "@/lib/time";
 import type { Locale, MorningBrief, OrderQueueItem } from "@/lib/types";
 
 import { mt } from "@/lib/i18n-merchant";
@@ -92,7 +92,7 @@ export default async function OperationsPage() {
         action={
           <div className="flex flex-wrap items-center gap-1.5">
             <Chip>
-              품절 위험
+              {t("품절 위험")}
               <span className="tnum ml-1.5 font-semibold text-[var(--color-ink)]">
                 {risks.length}
               </span>
@@ -117,7 +117,7 @@ export default async function OperationsPage() {
         <SectionHeading
           title={t("품절 위험 · 발주 제안")}
           subtitle={t("재고 스냅샷과 최근 판매 이력으로 서버가 계산했습니다. 에이전트는 초안까지만 만들 수 있습니다.")}
-          action={<Badge tone="pink">AI 제안 · 점주 승인 필요</Badge>}
+          action={<Badge tone="pink">{t("AI 제안 · 점주 승인 필요")}</Badge>}
         />
         {risks.length === 0 ? (
           <EmptyState
@@ -186,7 +186,7 @@ export default async function OperationsPage() {
             subtitle={t("마감이 급한 순서입니다.")}
             action={
               <LinkButton href="/merchant" variant="secondary" size="sm">
-                예약 처리하기
+                {t("예약 처리하기")}
               </LinkButton>
             }
           />
@@ -231,7 +231,7 @@ export default async function OperationsPage() {
                           {t(QUEUE_URGENCY_LABELS[item.urgency])}
                         </Badge>
                         <span className="tnum text-[11px] text-[var(--color-ink-dim)]">
-                          {t("마감")} {formatClockKo(item.expiresAt)} · {mins(locale, item.minutesLeft)}
+                          {t("마감")} {formatClock(locale, item.expiresAt)} · {mins(locale, item.minutesLeft)}
                         </span>
                       </div>
                     </Link>
@@ -259,8 +259,8 @@ export default async function OperationsPage() {
               {t("고객응대 에이전트는 정책·재고·예약 상태로 답할 수 있는 문의만 자동 처리합니다. 환불, 불만, 정책을 벗어난 요청은 자동으로 처리하지 않고 점주에게 넘깁니다.")}
             </p>
             <p className="mt-2 text-[11px] text-[var(--color-muted)]">
-              열린 AI 제안 {brief.counters.openRecommendations}건 · 승인 대기 발주{" "}
-              {brief.counters.pendingPurchaseOrders}건
+              {t("열린 AI 제안")} {brief.counters.openRecommendations} ·{" "}
+              {t("승인 대기 발주")} {brief.counters.pendingPurchaseOrders}
             </p>
           </Card>
         </section>

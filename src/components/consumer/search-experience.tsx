@@ -60,21 +60,42 @@ type Lang = SearchIntent["language"];
  * Starter sentences. The label is what someone would actually be doing — never
  * "scenario 1" — so the landing page reads as a product, not a demo index.
  */
-const EXAMPLE_PROMPTS: Array<{ text: string; tag: Record<Lang, string> }> = [
+/**
+ * The example a visitor taps becomes the sentence they send, so it has to be written in
+ * the language they are reading — an English tourist tapping a Korean sentence would be
+ * asking the agent something they cannot read.
+ */
+const EXAMPLE_PROMPTS: Array<{ text: Record<Lang, string>; tag: Record<Lang, string> }> = [
   {
-    text: "I'm leaving Seoul tonight. I want a small gift that feels uniquely Seongsu—under ₩40,000, easy to pack, and not something mass-produced.",
+    text: {
+      ko: "오늘 서울을 떠나요. 성수다운 작은 선물 하나, 4만원 이하로 부피 크지 않고 흔하지 않은 걸로 찾아줘.",
+      en: "I'm leaving Seoul tonight. I want a small gift that feels uniquely Seongsu—under ₩40,000, easy to pack, and not something mass-produced.",
+      zh: "我今晚离开首尔。想要一份有圣水特色的小礼物，4 万韩元以内，好携带，不要大路货。",
+    },
     tag: { ko: "여행 마지막 날", en: "Last day in town", zh: "旅行最后一天" },
   },
   {
-    text: "오늘 저녁 면접인데 흰 셔츠가 필요해. 성수 근처, 남성 M 사이즈, 5만원 이하로 지금 살 수 있는 곳 찾아줘.",
+    text: {
+      ko: "오늘 저녁 면접인데 흰 셔츠가 필요해. 성수 근처, 남성 M 사이즈, 5만원 이하로 지금 살 수 있는 곳 찾아줘.",
+      en: "I have an interview tonight and need a white shirt. Near Seongsu, men's M, under ₩50,000, somewhere I can buy right now.",
+      zh: "今晚有面试，需要一件白衬衫。圣水附近，男款 M 码，5 万韩元以内，现在就能买到的地方。",
+    },
     tag: { ko: "오늘 저녁 면접", en: "Interview tonight", zh: "今晚有面试" },
   },
   {
-    text: "Two coworkers. They like design and coffee, but I can't take liquids in my carry-on.",
+    text: {
+      ko: "동료 두 명에게 줄 거예요. 디자인이랑 커피를 좋아하는데, 기내 반입이라 액체는 안 돼요.",
+      en: "Two coworkers. They like design and coffee, but I can't take liquids in my carry-on.",
+      zh: "送给两位同事。他们喜欢设计和咖啡，但我随身行李不能带液体。",
+    },
     tag: { ko: "받는 사람 알려주기", en: "Say who it's for", zh: "说明送给谁" },
   },
   {
-    text: "성수 근처에서 지금 바로 살 수 있는 검정 슬랙스 M 사이즈 보여줘.",
+    text: {
+      ko: "성수 근처에서 지금 바로 살 수 있는 검정 슬랙스 M 사이즈 보여줘.",
+      en: "Show me black slacks in M I can buy near Seongsu right now.",
+      zh: "看看圣水附近现在就能买到的黑色西裤 M 码。",
+    },
     tag: { ko: "지금 바로", en: "Right now", zh: "现在就要" },
   },
 ];
@@ -637,6 +658,7 @@ export function SearchExperience({ locale = "ko" }: { locale?: Lang }) {
             neededBy,
             inventoryObservedAt: offer.inventory.observedAt,
             maxPrice: intent?.maxPrice ?? null,
+            language,
           }),
         });
         const payload: unknown = await res.json();
@@ -811,12 +833,12 @@ export function SearchExperience({ locale = "ko" }: { locale?: Lang }) {
           <div className="grid gap-2 sm:grid-cols-2">
             {EXAMPLE_PROMPTS.map((prompt, index) => (
               <button
-                key={prompt.text}
+                key={prompt.tag.en}
                 type="button"
                 data-testid={`example-prompt-${index}`}
                 onClick={() => {
-                  setInput(prompt.text);
-                  void submit(prompt.text);
+                  setInput(prompt.text[language]);
+                  void submit(prompt.text[language]);
                 }}
                 disabled={searching}
                 className="group flex min-w-0 flex-col items-start gap-0.5 rounded-2xl border border-[var(--color-line-soft)] bg-[var(--color-surface)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--color-magenta)] hover:bg-[var(--color-surface-tint)] disabled:opacity-50"
@@ -830,7 +852,7 @@ export function SearchExperience({ locale = "ko" }: { locale?: Lang }) {
                   </span>
                 </span>
                 <span className="line-clamp-1 w-full text-[11.5px] text-[var(--color-ink-soft)]">
-                  {prompt.text}
+                  {prompt.text[language]}
                 </span>
               </button>
             ))}

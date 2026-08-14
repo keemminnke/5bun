@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge, Card, Chip, cx } from "@/components/ui";
-import { formatDateTimeKo } from "@/lib/time";
+import { formatStamp } from "@/lib/time";
 import { mt } from "@/lib/i18n-merchant";
 import type { AgentProvider, Locale, MorningBrief } from "@/lib/types";
 
@@ -69,7 +69,7 @@ export function BriefCard({ brief, locale = "ko" }: { brief: MorningBrief; local
             {brief.storeName} · {brief.date}
           </span>
           <span className="ml-auto text-[11px] text-[var(--color-muted)]">
-            {t("기준 시각")} {formatDateTimeKo(brief.generatedAt)}
+            {t("기준 시각")} {formatStamp(locale, brief.generatedAt)}
           </span>
         </div>
 

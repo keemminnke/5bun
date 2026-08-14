@@ -1,0 +1,13 @@
+{
+  "name": "5BUN — App UI",
+  "id": "5bun-app-ui",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "capabilities": [],
+  "enableProposedApi": false,
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "reasoning": "The plugin draws frames from values baked into code.js. It never fetches anything."
+  }
+}

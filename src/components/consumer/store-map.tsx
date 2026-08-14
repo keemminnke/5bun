@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { LineIcon } from "@/components/deco";
 import { Badge, cx } from "@/components/ui";
+import { placeLabel } from "@/lib/labels";
 import type { Locale } from "@/lib/types";
 
 /**
@@ -180,13 +181,13 @@ export function StoreMap({
               opacity="0.75"
             />
             <text x="14" y={VIEW - 10} className="fill-[#6b93a8]" fontSize="9">
-              한강
+              {placeLabel(locale, "한강")}
             </text>
 
             {/* the park block to the west */}
             <rect x="18" y="120" width="76" height="86" rx="14" fill="#dbe7cd" opacity="0.8" />
             <text x="26" y="166" className="fill-[#7d9159]" fontSize="9">
-              서울숲
+              {placeLabel(locale, "서울숲")}
             </text>
 
             {/* schematic arterials */}

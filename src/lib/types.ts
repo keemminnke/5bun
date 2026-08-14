@@ -279,6 +279,8 @@ export type HoldRequestMessage = {
   customer_note?: string | null;
   /** The budget the customer stated, carried through so a rejection can't upsell. */
   max_price?: number | null;
+  /** The language to write the decision sentence in. Defaults to Korean. */
+  language?: Locale;
 };
 
 export type HoldDecision = "CONFIRMED" | "PENDING_MERCHANT" | "REJECTED";

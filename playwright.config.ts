@@ -3,6 +3,10 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
+// Specs that read the database directly must open the same file the server writes to,
+// not the demo database. Set here so worker processes inherit it too.
+process.env.DATABASE_URL ??= "./data/e2e.db";
+
 /**
  * E2E runs against its own database file so a test run never disturbs the demo data
  * you are about to record.

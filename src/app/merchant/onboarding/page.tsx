@@ -14,7 +14,7 @@ import { Badge, Card, Chip, KeyValue, MockNote, SectionHeading, Stat } from "@/c
 import { computeConfidence } from "@/lib/inventory/confidence";
 import { getInventoryHealth } from "@/lib/merchant/operations";
 import { DEMO_STORE_ID } from "@/lib/session";
-import { formatAgeKo, nowIso } from "@/lib/time";
+import { formatAge, nowIso } from "@/lib/time";
 import type { InventoryHealthRow } from "@/lib/types";
 
 import { mt } from "@/lib/i18n-merchant";
@@ -76,20 +76,20 @@ export default async function MerchantOnboardingPage() {
         />
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone={CONNECTOR_TONES[store.connectorStatus]}>
-            {store.connectorKind} · {CONNECTOR_LABELS[store.connectorStatus]}
+            {store.connectorKind} · {t(CONNECTOR_LABELS[store.connectorStatus])}
           </Badge>
           <Chip>{store.id}</Chip>
           <Chip>
-            영업 {store.openTime}–{store.closeTime}
+            {t("영업")} {store.openTime}–{store.closeTime}
           </Chip>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Stat label="취급 상품" value={rows.length} hint="재고 스냅샷이 있는 상품" />
-          <Stat label="실물 재고 합계" value={totalOnHand} hint="최신 스냅샷 기준" />
+          <Stat label={t("취급 상품")} value={rows.length} hint={t("재고 스냅샷이 있는 상품")} />
+          <Stat label={t("실물 재고 합계")} value={totalOnHand} hint={t("최신 스냅샷 기준")} />
           <Stat
-            label="마지막 재고 확인"
-            value={latestObservedAt ? formatAgeKo(latestObservedAt, now) : "—"}
-            hint="가장 최근 관측 시각"
+            label={t("마지막 재고 확인")}
+            value={latestObservedAt ? formatAge(locale, latestObservedAt, now) : "—"}
+            hint={t("가장 최근 관측 시각")}
           />
         </div>
       </header>
@@ -98,16 +98,16 @@ export default async function MerchantOnboardingPage() {
         <Card as="section" className="p-4">
           <SectionHeading title={t("상점 정보")} subtitle={t("이름과 영업시간을 수정합니다.")} />
           <dl className="mt-3 divide-y divide-[var(--color-line-soft)] border-y border-[var(--color-line-soft)]">
-            <KeyValue label="주소">{store.address}</KeyValue>
-            <KeyValue label="현재 영업시간">
+            <KeyValue label={t("주소")}>{store.address}</KeyValue>
+            <KeyValue label={t("현재 영업시간")}>
               <span className="tnum">
                 {store.openTime} – {store.closeTime}
               </span>
             </KeyValue>
-            <KeyValue label="연동">
-              {store.connectorKind} · {CONNECTOR_LABELS[store.connectorStatus]}
+            <KeyValue label={t("연동")}>
+              {store.connectorKind} · {t(CONNECTOR_LABELS[store.connectorStatus])}
             </KeyValue>
-            <KeyValue label="전화">{store.phone ?? "미등록"}</KeyValue>
+            <KeyValue label={t("전화")}>{store.phone ?? t("미등록")}</KeyValue>
           </dl>
           <StoreDetailsForm
             store={{
@@ -119,6 +119,7 @@ export default async function MerchantOnboardingPage() {
               connectorKind: store.connectorKind,
               connectorStatus: store.connectorStatus,
             }}
+            locale={locale}
           />
         </Card>
 
@@ -127,7 +128,7 @@ export default async function MerchantOnboardingPage() {
             title={t("상품 등록")}
             subtitle={t("등록과 동시에 점주 확인 재고 스냅샷이 기록됩니다.")}
           />
-          <ProductRegisterForm storeId={store.id} />
+          <ProductRegisterForm storeId={store.id} locale={locale} />
         </Card>
       </div>
 
@@ -139,31 +140,30 @@ export default async function MerchantOnboardingPage() {
 
         <div className="mt-3 rounded-xl border border-[var(--color-line-soft)] bg-[var(--color-bg-soft)] p-3">
           <p className="text-xs font-medium text-[var(--color-ink-dim)]">
-            같은 수량(3개)·같은 시각이어도 출처에 따라 신뢰도가 다릅니다
+            {t("같은 수량·같은 시각이어도 출처에 따라 신뢰도가 다릅니다")}
           </p>
           <ul className="mt-2 space-y-1.5">
             {ladder.map((entry) => (
               <li key={entry.source} className="flex flex-wrap items-center gap-2">
-                <span className="w-32 shrink-0 text-xs text-[var(--color-ink)]">{entry.label}</span>
+                <span className="w-32 shrink-0 text-xs text-[var(--color-ink)]">{t(entry.label)}</span>
                 <ConfidencePill
                   probability={entry.confidence.score}
                   bucket={entry.confidence.bucket}
                 />
-                <span className="text-[11px] text-[var(--color-muted)]">{entry.detail}</span>
+                <span className="text-[11px] text-[var(--color-muted)]">{t(entry.detail)}</span>
               </li>
             ))}
           </ul>
           <p className="mt-2 text-[11px] leading-relaxed text-[var(--color-muted)]">
-            그래서 CSV로 올린 재고는 POS 연동 재고보다 항상 낮은 확률로 소비자에게 표시됩니다.
+            {t("그래서 CSV로 올린 재고는 POS 연동 재고보다 항상 낮은 확률로 소비자에게 표시됩니다.")}
           </p>
         </div>
 
-        <CsvUploadForm storeId={store.id} sampleCsv={sampleCsv} />
+        <CsvUploadForm storeId={store.id} sampleCsv={sampleCsv} locale={locale} />
 
         <div className="mt-3">
           <MockNote>
-            공급사 POS 연동 대신 CSV 파일 업로드로 시뮬레이션합니다. 수량은 파일 그대로 기록되고,
-            확률은 서버가 계산합니다.
+            {t("공급사 POS 연동 대신 CSV 파일 업로드로 시뮬레이션합니다. 수량은 파일 그대로 기록되고, 확률은 서버가 계산합니다.")}
           </MockNote>
         </div>
       </Card>

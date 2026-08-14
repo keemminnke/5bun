@@ -6,7 +6,7 @@ import { HoldStatusPill } from "@/components/status";
 import { Button, Chip, EmptyState, LinkButton, SectionHeading, cx } from "@/components/ui";
 import { mt } from "@/lib/i18n-merchant";
 import type { Locale } from "@/lib/types";
-import { formatClockKo, formatDateTimeKo } from "@/lib/time";
+import { formatClock, formatStamp } from "@/lib/time";
 import type { HoldView, InventoryHealthRow } from "@/lib/types";
 
 /**
@@ -146,7 +146,7 @@ export function HoldQueue({
         subtitle={t("상태별로 지금 할 수 있는 처리만 표시됩니다. 픽업 완료만 실물 재고를 차감합니다.")}
         action={
           <Chip className="tnum">
-            처리 대기 {active.length}건 · 완료 {holds.length - active.length}건
+            {`${t("처리 대기")} ${active.length} · ${t("완료")} ${holds.length - active.length}`}
           </Chip>
         }
       />
@@ -209,7 +209,7 @@ export function HoldQueue({
       {completed.length > 0 ? (
         <div className="space-y-2 pt-1">
           <p className="text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
-            최근 처리 완료
+            {t("최근 처리 완료")}
           </p>
           <ul className="space-y-1.5">
             {completed.map((hold) => (
@@ -220,7 +220,7 @@ export function HoldQueue({
                 data-status={hold.status}
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--color-line-soft)] bg-[var(--color-bg-soft)] px-3 py-2 text-[13px]"
               >
-                <HoldStatusPill status={hold.status} />
+                <HoldStatusPill status={hold.status} locale={locale} />
                 <span className="min-w-0 truncate text-[var(--color-ink-dim)]">
                   {hold.product.name}
                 </span>
@@ -228,7 +228,7 @@ export function HoldQueue({
                   {hold.pickupCode}
                 </span>
                 <span className="tnum ml-auto text-[11px] text-[var(--color-muted)]">
-                  {formatDateTimeKo(hold.updatedAt)}
+                  {formatStamp(locale, hold.updatedAt)}
                 </span>
               </li>
             ))}
@@ -279,7 +279,7 @@ function HoldCard({
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <HoldStatusPill status={hold.status} />
+        <HoldStatusPill status={hold.status} locale={locale} />
         <span className="tnum rounded-md border border-[color-mix(in_srgb,var(--color-pink)_45%,transparent)] px-2 py-0.5 font-mono text-[12px] tracking-widest text-[var(--color-pink-bright)]">
           {hold.pickupCode}
         </span>
@@ -317,13 +317,13 @@ function HoldCard({
         <div className="flex gap-1.5">
           <dt>{t("픽업 마감")}</dt>
           <dd className="tnum text-[var(--color-ink-dim)]">
-            {formatClockKo(hold.expiresAt)}까지
+            {formatClock(locale, hold.expiresAt)}까지
             {hold.extensionCount > 0 ? ` · ${hold.extensionCount}회 연장` : ""}
           </dd>
         </div>
         <div className="flex gap-1.5">
           <dt>{t("요청")}</dt>
-          <dd className="tnum text-[var(--color-ink-dim)]">{formatDateTimeKo(hold.createdAt)}</dd>
+          <dd className="tnum text-[var(--color-ink-dim)]">{formatStamp(locale, hold.createdAt)}</dd>
         </div>
         <div className="flex gap-1.5">
           <dt>{t("예약 ID")}</dt>

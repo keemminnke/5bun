@@ -4,11 +4,12 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ConfidencePill, StockLine } from "@/components/confidence";
 import { RiskPill } from "@/components/status";
-import { Badge, Button, Card, Chip, LinkButton, cx, formatKrw } from "@/components/ui";
+import { Badge, Button, Card, Chip, LinkButton, cx } from "@/components/ui";
 import { bucketFor } from "@/lib/inventory/confidence";
-import { formatDateTimeKo } from "@/lib/time";
+import { formatStamp } from "@/lib/time";
 import { freshnessLabel, mt } from "@/lib/i18n-merchant";
 import { colorLabel } from "@/lib/labels";
+import { coverLabel, days as dayUnit, perDay, qty as unit, won } from "@/lib/merchant/prose";
 import type {
   InventoryHealthRow,
   Locale,
@@ -106,7 +107,7 @@ export function RiskCard({
     return (
       <article data-testid="risk-card" data-product-id={risk.productId} className="min-w-0">
         <Card className="flex flex-wrap items-center gap-2 px-4 py-3">
-          <RiskPill level={risk.riskLevel} />
+          <RiskPill level={risk.riskLevel} locale={locale} />
           <p className="min-w-0 flex-1 truncate text-xs text-[var(--color-muted)]">
             {t("이 제안은 이 화면에서만 접었습니다.")} · {risk.productName}
           </p>
@@ -132,7 +133,7 @@ export function RiskCard({
               <span className="font-mono">{risk.productId}</span>
             </p>
           </div>
-          <RiskPill level={risk.riskLevel} />
+          <RiskPill level={risk.riskLevel} locale={locale} />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -202,7 +203,7 @@ export function RiskCard({
           </p>
           <p className="mt-1.5 text-[10px] leading-relaxed text-[var(--color-muted)]">
             {t("재고 스냅샷, 최근 판매 이력, 재주문 규칙에서 서버가 계산했습니다.")}{" "}
-            {t("계산 시각")} {formatDateTimeKo(evidence.computedAt)}.{" "}
+            {t("계산 시각")} {formatStamp(locale, evidence.computedAt)}.{" "}
             {t("언어 모델은 이 숫자를 만들지도, 바꾸지도 않습니다.")}
           </p>
         </div>
@@ -392,7 +393,7 @@ export function StaleInventoryRow({
         <p className="tnum truncate text-[11px] text-[var(--color-muted)]">
           {t("마지막 확인")}{" "}
           {freshnessLabel(locale, current.source, current.confidence.ageMinutes)} ·{" "}
-          {formatDateTimeKo(current.observedAt)}
+          {formatStamp(locale, current.observedAt)}
         </p>
         {updated ? (
           <p className="tnum text-[11px] text-[var(--color-high)]">
@@ -416,34 +417,4 @@ export function StaleInventoryRow({
       </Button>
     </li>
   );
-}
-
-/* ─────────────────── number + unit, in the reader's language ─────────────────── */
-
-function unit(locale: Locale, count: number): string {
-  if (locale === "en") return `${count}`;
-  if (locale === "zh") return `${count} 件`;
-  return `${count}개`;
-}
-
-function dayUnit(locale: Locale, count: number): string {
-  if (locale === "en") return `${count} days`;
-  if (locale === "zh") return `${count} 天`;
-  return `${count}일`;
-}
-
-function perDay(locale: Locale, rate: number): string {
-  if (locale === "en") return `${rate}/day`;
-  if (locale === "zh") return `${rate} 件/天`;
-  return `${rate}개/일`;
-}
-
-function coverLabel(locale: Locale, days: number): string {
-  if (locale === "en") return `about ${days} days`;
-  if (locale === "zh") return `约 ${days} 天后`;
-  return `약 ${days}일 후`;
-}
-
-function won(locale: Locale, value: number): string {
-  return locale === "ko" ? formatKrw(value) : `₩${Math.round(value).toLocaleString("en-US")}`;
 }

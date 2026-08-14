@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { PO_STATUS_LABELS, PoStatusPill, SimulatedTag } from "@/components/status";
-import { Button, Chip, KeyValue, MockNote, cx, formatKrw } from "@/components/ui";
-import { formatDateTimeKo } from "@/lib/time";
-import type { PurchaseOrderView } from "@/lib/types";
+import { PoStatusPill, SimulatedTag } from "@/components/status";
+import { mt, statusDict } from "@/lib/i18n-merchant";
+import { coverLabel, days, perDay, qty, won } from "@/lib/merchant/prose";
+import { Button, Chip, KeyValue, MockNote, cx } from "@/components/ui";
+import { formatStamp, seoulHhMm } from "@/lib/time";
+import type { Locale, PurchaseOrderView } from "@/lib/types";
 
 type PoStatus = PurchaseOrderView["status"];
 type PoAction = "approve" | "send" | "receive" | "cancel";
@@ -38,17 +40,19 @@ const PROPOSED_BY_LABELS: Record<string, string> = {
   SYSTEM: "시스템",
 };
 
-function statusLabel(status: string | null): string {
-  if (!status) return "신규";
-  return PO_STATUS_LABELS[status as PoStatus] ?? status;
+function statusLabel(locale: Locale, status: string | null): string {
+  if (!status) return mt(locale, "신규");
+  return statusDict(locale).po[status as PoStatus] ?? status;
 }
+
+const FALLBACK_ERROR = "발주 상태를 변경하지 못했습니다.";
 
 function readErrorMessage(payload: unknown): string {
   if (typeof payload === "object" && payload !== null && "error" in payload) {
     const message = (payload as { error: unknown }).error;
     if (typeof message === "string" && message.length > 0) return message;
   }
-  return "발주 상태를 변경하지 못했습니다.";
+  return FALLBACK_ERROR;
 }
 
 /**
@@ -62,11 +66,17 @@ export function PoCard({
   po,
   merchantUserId,
   merchantUserName,
+  locale = "ko",
 }: {
   po: PurchaseOrderView;
   merchantUserId: string;
   merchantUserName: string;
+  locale?: Locale;
 }) {
+  const t = (korean: string) => mt(locale, korean);
+  const n = (count: number) => qty(locale, count);
+  const money = (value: number) => won(locale, value);
+  const stamp = (iso: string) => (locale === "ko" ? formatStamp(locale, iso) : seoulHhMm(iso));
   const router = useRouter();
   const [pendingAction, setPendingAction] = useState<PoAction | null>(null);
   const [refreshing, startTransition] = useTransition();
@@ -100,7 +110,7 @@ export function PoCard({
       setLastAction(action);
       startTransition(() => router.refresh());
     } catch {
-      setError("네트워크 오류로 요청을 보내지 못했습니다. 다시 시도해 주세요.");
+      setError(t("네트워크 오류로 요청을 보내지 못했습니다. 다시 시도해 주세요."));
     } finally {
       setPendingAction(null);
     }
@@ -126,36 +136,36 @@ export function PoCard({
             <h3 className="truncate text-[15px] font-semibold text-[var(--color-ink)]">
               {po.supplierName}
             </h3>
-            <Chip>리드타임 {po.leadTimeDays}일</Chip>
+            <Chip>{`${t("리드타임")} ${days(locale, po.leadTimeDays)}`}</Chip>
           </div>
           <p className="tnum mt-1 truncate font-mono text-[11px] text-[var(--color-muted)]">
-            {po.id} · 생성 {formatDateTimeKo(po.createdAt)}
+            {po.id} · {t("생성")} {stamp(po.createdAt)}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           {po.status === "SENT" || po.status === "RECEIVED" ? <SimulatedTag /> : null}
-          <PoStatusPill status={po.status} />
+          <PoStatusPill status={po.status} locale={locale} />
         </div>
       </header>
 
       <div className="space-y-4 px-4 py-4">
         {/* ── who proposed, who approved ───────────────────────────────────── */}
         <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-          <KeyValue label="제안">
-            {PROPOSED_BY_LABELS[po.proposedBy] ?? po.proposedBy}
+          <KeyValue label={t("제안")}>
+            {t(PROPOSED_BY_LABELS[po.proposedBy] ?? po.proposedBy)}
           </KeyValue>
-          <KeyValue label="승인">
+          <KeyValue label={t("승인")}>
             {po.approvedBy ? (
               <span>
                 {po.approvedBy === merchantUserId ? merchantUserName : po.approvedBy}
                 {po.approvedAt ? (
                   <span className="tnum ml-1 text-[11px] text-[var(--color-muted)]">
-                    {formatDateTimeKo(po.approvedAt)}
+                    {formatStamp(locale, po.approvedAt)}
                   </span>
                 ) : null}
               </span>
             ) : (
-              <span className="text-[var(--color-medium)]">점주 승인 대기</span>
+              <span className="text-[var(--color-medium)]">{t("점주 승인 대기")}</span>
             )}
           </KeyValue>
         </dl>
@@ -166,16 +176,16 @@ export function PoCard({
             <thead>
               <tr className="border-b border-[var(--color-line-soft)] bg-[var(--color-bg-soft)] text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
                 <th scope="col" className="px-3 py-2 font-medium">
-                  상품
+                  {t("상품")}
                 </th>
                 <th scope="col" className="px-2 py-2 text-right font-medium">
-                  수량
+                  {t("수량")}
                 </th>
                 <th scope="col" className="px-2 py-2 text-right font-medium">
-                  단가
+                  {t("단가")}
                 </th>
                 <th scope="col" className="px-3 py-2 text-right font-medium">
-                  금액
+                  {t("금액")}
                 </th>
               </tr>
             </thead>
@@ -191,13 +201,13 @@ export function PoCard({
                     </p>
                   </td>
                   <td className="tnum px-2 py-2 text-right text-[13px] text-[var(--color-ink)]">
-                    {item.quantity}개
+                    {n(item.quantity)}
                   </td>
                   <td className="tnum px-2 py-2 text-right text-[13px] text-[var(--color-ink-dim)]">
-                    {formatKrw(item.unitCost)}
+                    {money(item.unitCost)}
                   </td>
                   <td className="tnum px-3 py-2 text-right text-[13px] font-medium text-[var(--color-ink)]">
-                    {formatKrw(item.lineTotal)}
+                    {money(item.lineTotal)}
                   </td>
                 </tr>
               ))}
@@ -205,10 +215,10 @@ export function PoCard({
             <tfoot>
               <tr className="border-t border-[var(--color-line)] bg-[var(--color-bg-soft)]">
                 <td className="px-3 py-2 text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
-                  합계
+                  {t("합계")}
                 </td>
                 <td colSpan={3} className="tnum px-3 py-2 text-right text-[15px] font-semibold text-[var(--color-ink)]">
-                  {formatKrw(po.totalCost)}
+                  {money(po.totalCost)}
                 </td>
               </tr>
             </tfoot>
@@ -222,10 +232,10 @@ export function PoCard({
         >
           <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-xs text-[var(--color-ink-dim)]">
             <span className="rounded bg-[var(--color-surface-3)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-[var(--color-muted)]">
-              ai 근거
+              {t("ai 근거")}
             </span>
-            <span className="group-open:hidden">계산 근거 보기</span>
-            <span className="hidden group-open:inline">계산 근거 접기</span>
+            <span className="group-open:hidden">{t("계산 근거 보기")}</span>
+            <span className="hidden group-open:inline">{t("계산 근거 접기")}</span>
           </summary>
 
           <p className="mt-2 text-[13px] leading-relaxed text-[var(--color-ink-dim)]">
@@ -241,55 +251,57 @@ export function PoCard({
                 {evidence.formula}
               </p>
               <dl className="mt-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-                <KeyValue label="실물 재고">
-                  <span className="tnum">{evidence.onHand}개</span>
+                <KeyValue label={t("실물 재고")}>
+                  <span className="tnum">{n(evidence.onHand)}</span>
                 </KeyValue>
-                <KeyValue label="예약">
-                  <span className="tnum">{evidence.reserved}개</span>
+                <KeyValue label={t("예약")}>
+                  <span className="tnum">{n(evidence.reserved)}</span>
                 </KeyValue>
-                <KeyValue label="구매 가능">
-                  <span className="tnum">{evidence.available}개</span>
+                <KeyValue label={t("구매 가능")}>
+                  <span className="tnum">{n(evidence.available)}</span>
                 </KeyValue>
-                <KeyValue label="재주문점">
-                  <span className="tnum">{evidence.reorderPoint}개</span>
+                <KeyValue label={t("재주문점")}>
+                  <span className="tnum">{n(evidence.reorderPoint)}</span>
                 </KeyValue>
-                <KeyValue label="안전재고">
-                  <span className="tnum">{evidence.safetyStock}개</span>
+                <KeyValue label={t("안전재고")}>
+                  <span className="tnum">{n(evidence.safetyStock)}</span>
                 </KeyValue>
-                <KeyValue label="목표재고">
-                  <span className="tnum">{evidence.targetStock}개</span>
+                <KeyValue label={t("목표재고")}>
+                  <span className="tnum">{n(evidence.targetStock)}</span>
                 </KeyValue>
-                <KeyValue label={`판매 속도(${evidence.velocityWindowDays}일)`}>
-                  <span className="tnum">{evidence.salesVelocityPerDay}개/일</span>
+                <KeyValue label={`${t("판매 속도")} (${days(locale, evidence.velocityWindowDays)})`}>
+                  <span className="tnum">{perDay(locale, evidence.salesVelocityPerDay)}</span>
                 </KeyValue>
-                <KeyValue label="재고 소진 예상">
+                <KeyValue label={t("재고 소진 예상")}>
                   <span className="tnum">
-                    {evidence.daysOfCover === null ? "판매 이력 없음" : `약 ${evidence.daysOfCover}일 후`}
+                    {evidence.daysOfCover === null
+                      ? t("판매 이력 없음")
+                      : coverLabel(locale, evidence.daysOfCover)}
                   </span>
                 </KeyValue>
-                <KeyValue label="공급 리드타임">
-                  <span className="tnum">{evidence.leadTimeDays}일</span>
+                <KeyValue label={t("공급 리드타임")}>
+                  <span className="tnum">{days(locale, evidence.leadTimeDays)}</span>
                 </KeyValue>
-                <KeyValue label="최소 발주 수량">
-                  <span className="tnum">{evidence.minimumOrderQuantity}개</span>
+                <KeyValue label={t("최소 발주 수량")}>
+                  <span className="tnum">{n(evidence.minimumOrderQuantity)}</span>
                 </KeyValue>
-                <KeyValue label="제안 수량">
+                <KeyValue label={t("제안 수량")}>
                   <span className="tnum font-semibold text-[var(--color-ink)]">
-                    {evidence.suggestedQuantity}개
+                    {n(evidence.suggestedQuantity)}
                   </span>
                 </KeyValue>
-                <KeyValue label="예상 금액">
-                  <span className="tnum">{formatKrw(evidence.estimatedCost)}</span>
+                <KeyValue label={t("예상 금액")}>
+                  <span className="tnum">{money(evidence.estimatedCost)}</span>
                 </KeyValue>
               </dl>
               <p className="mt-2 text-[11px] leading-relaxed text-[var(--color-muted)]">
-                수량·금액은 재주문 규칙과 판매 기록으로 서버가 계산했습니다. AI는 이 숫자를 문장으로
-                옮길 뿐 만들어내지 않습니다. 계산 시각 {formatDateTimeKo(evidence.computedAt)}.
+                {t("수량과 금액은 재주문 규칙과 판매 기록으로 서버가 계산했습니다. AI는 이 숫자를 문장으로 옮길 뿐 만들어내지 않습니다.")}{" "}
+                {t("계산 시각")} {stamp(evidence.computedAt)}.
               </p>
             </>
           ) : (
             <p className="mt-2 text-[11px] text-[var(--color-muted)]">
-              이 발주서에는 저장된 계산 근거가 없습니다.
+              {t("이 발주서에는 저장된 계산 근거가 없습니다.")}
             </p>
           )}
         </details>
@@ -298,15 +310,15 @@ export function PoCard({
         {po.status === "DRAFT" ? (
           <div className="rounded-xl border border-[color-mix(in_srgb,var(--color-pink)_35%,transparent)] bg-[color-mix(in_srgb,var(--color-pink)_8%,transparent)] px-3 py-2.5">
             <p className="text-xs font-semibold text-[var(--color-pink-bright)]">
-              점주 승인 필요 — AI는 초안까지만 만듭니다.
+              {t("점주 승인 필요 — AI는 초안까지만 만듭니다.")}
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-[var(--color-ink-dim)]">
-              승인 시 점주 권한을 확인합니다. 승인 주체 {merchantUserName} ·{" "}
-              <span className="font-mono">{merchantUserId}</span> · OWNER. 승인하면{" "}
+              {t("승인 시 점주 권한을 확인합니다. 승인 주체")} {merchantUserName} ·{" "}
+              <span className="font-mono">{merchantUserId}</span> · OWNER.{" "}
+              {t("승인하면 아래 금액의 발주가 확정되고, 승인한 계정과 시각이 감사 기록에 남습니다.")}{" "}
               <span className="tnum font-medium text-[var(--color-ink)]">
-                {formatKrw(po.totalCost)}
-              </span>{" "}
-              규모의 발주가 확정되고 계정과 시각이 감사 기록에 남습니다.
+                {money(po.totalCost)}
+              </span>
             </p>
           </div>
         ) : null}
@@ -314,11 +326,11 @@ export function PoCard({
         {po.status === "SENT" && po.sentAt ? (
           <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-2)] px-3 py-2.5">
             <p className="text-xs font-semibold text-[var(--color-ink)]">
-              공급사 전송됨 (시뮬레이션)
+              {t("공급사 전송됨 (시뮬레이션)")}
             </p>
             <p className="tnum mt-1 text-[11px] leading-relaxed text-[var(--color-ink-dim)]">
-              {formatDateTimeKo(po.sentAt)} · {po.supplierName} 앞으로 발주서를 보낸 것으로
-              처리했습니다. 실제 메일·EDI·API 호출은 일어나지 않았습니다.
+              {stamp(po.sentAt)} · {po.supplierName}.{" "}
+              {t("발주서를 보낸 것으로 처리했습니다. 실제 메일·EDI·API 호출은 일어나지 않았습니다.")}
             </p>
           </div>
         ) : null}
@@ -326,17 +338,17 @@ export function PoCard({
         {po.status === "RECEIVED" ? (
           <div className="rounded-xl border border-[color-mix(in_srgb,var(--color-high)_38%,transparent)] bg-[color-mix(in_srgb,var(--color-high)_10%,transparent)] px-3 py-2.5">
             <p className="text-xs font-semibold text-[var(--color-high)]">
-              입고 처리 완료 (모의) — 실물 재고와 마지막 확인 시각이 함께 바뀌었습니다.
+              {t("입고 처리 완료 (모의) — 실물 재고와 마지막 확인 시각이 함께 바뀌었습니다.")}
             </p>
             <ul className="tnum mt-1.5 space-y-0.5 text-[11px] text-[var(--color-ink-dim)]">
               {po.items.map((item) => (
                 <li key={item.id}>
-                  {item.productName} 실물 재고 +{item.quantity}개
+                  {item.productName} · {t("실물 재고")} +{item.quantity}
                 </li>
               ))}
               {po.receivedAt ? (
                 <li>
-                  재고 확인 시각 → {formatDateTimeKo(po.receivedAt)} · 출처 AGENT_RECEIVING
+                  {t("재고 확인 시각")} → {stamp(po.receivedAt)} · {t("출처")} AGENT_RECEIVING
                 </li>
               ) : null}
             </ul>
@@ -349,7 +361,7 @@ export function PoCard({
               href="/merchant"
               className="mt-2 inline-block text-[11px] font-medium text-[var(--color-pink-bright)] underline underline-offset-2"
             >
-              재고 현황에서 확인하기
+              {t("재고 현황에서 확인하기")}
             </Link>
           </div>
         ) : null}
@@ -359,13 +371,13 @@ export function PoCard({
           <div className="space-y-2">
             {actions.includes("cancel") ? (
               <label className="block">
-                <span className="text-[11px] text-[var(--color-muted)]">취소 사유 (선택)</span>
+                <span className="text-[11px] text-[var(--color-muted)]">{t("취소 사유 (선택)")}</span>
                 <input
                   type="text"
                   value={cancelReason}
                   onChange={(event) => setCancelReason(event.target.value)}
                   disabled={busy}
-                  placeholder="예: 다음 주 시즌 상품으로 대체"
+                  placeholder={t("예: 다음 주 시즌 상품으로 대체")}
                   className="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-bg-soft)] px-2.5 py-1.5 text-[13px] text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-pink)] focus:outline-none disabled:opacity-50"
                 />
               </label>
@@ -384,7 +396,7 @@ export function PoCard({
                   disabled={busy}
                   onClick={() => void runAction(action)}
                 >
-                  {pendingAction === action ? ACTION_LABELS[action].pending : ACTION_LABELS[action].idle}
+                  {t(pendingAction === action ? ACTION_LABELS[action].pending : ACTION_LABELS[action].idle)}
                 </Button>
               ))}
             </div>
@@ -400,17 +412,17 @@ export function PoCard({
                 : "bg-[color-mix(in_srgb,var(--color-high)_12%,transparent)] text-[var(--color-high)]",
             )}
           >
-            {ACTION_LABELS[lastAction].done}
+            {t(ACTION_LABELS[lastAction].done)}
             {lastAction === "approve"
-              ? ` — ${merchantUserName} 계정으로 승인했습니다. 다음 단계는 공급사 전송입니다.`
+              ? ` — ${merchantUserName}. ${t("다음 단계는 공급사 전송입니다.")}`
               : null}
             {lastAction === "send"
-              ? " — 공급사 전송을 시뮬레이션했습니다. 실제로 나간 메일은 없습니다."
+              ? ` — ${t("공급사 전송을 시뮬레이션했습니다. 실제로 나간 메일은 없습니다.")}`
               : null}
             {lastAction === "receive"
-              ? " — 실물 재고가 늘고 재고 확인 시각이 방금으로 갱신되었습니다."
+              ? ` — ${t("실물 재고가 늘고 재고 확인 시각이 방금으로 갱신되었습니다.")}`
               : null}
-            {refreshing ? " (화면 갱신 중…)" : null}
+            {refreshing ? ` (${t("화면 갱신 중…")})` : null}
           </p>
         ) : null}
 
@@ -423,7 +435,7 @@ export function PoCard({
         {/* ── audit timeline ───────────────────────────────────────────────── */}
         <section>
           <h4 className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-muted)]">
-            감사 기록
+            {t("감사 기록")}
           </h4>
           <ol className="mt-2 space-y-2.5 border-l border-[var(--color-line)] pl-4">
             {po.events.map((event) => (
@@ -438,7 +450,7 @@ export function PoCard({
                 />
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="text-[11px] font-medium text-[var(--color-ink-dim)]">
-                    {ACTOR_LABELS[event.actor] ?? event.actor}
+                    {t(ACTOR_LABELS[event.actor] ?? event.actor)}
                   </span>
                   {event.actorUserId ? (
                     <span className="font-mono text-[10px] text-[var(--color-muted)]">
@@ -446,10 +458,10 @@ export function PoCard({
                     </span>
                   ) : null}
                   <span className="tnum text-[11px] text-[var(--color-muted)]">
-                    {statusLabel(event.fromStatus)} → {statusLabel(event.toStatus)}
+                    {statusLabel(locale, event.fromStatus)} → {statusLabel(locale, event.toStatus)}
                   </span>
                   <span className="tnum ml-auto text-[10px] text-[var(--color-muted)]">
-                    {formatDateTimeKo(event.createdAt)}
+                    {stamp(event.createdAt)}
                   </span>
                 </div>
                 {event.note ? (
@@ -464,8 +476,8 @@ export function PoCard({
 
         <MockNote>
           {po.transportMode === "SIMULATED"
-            ? "공급사 전송과 입고는 시뮬레이션입니다. 실제 거래는 발생하지 않습니다."
-            : `전송 방식 ${po.transportMode}.`}
+            ? t("공급사 전송과 입고는 시뮬레이션입니다. 실제 거래는 발생하지 않습니다.")
+            : `${t("전송 방식")} ${po.transportMode}.`}
         </MockNote>
       </div>
     </article>

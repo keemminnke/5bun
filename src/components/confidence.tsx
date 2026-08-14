@@ -20,10 +20,11 @@ const BUCKET_BAR: Record<ConfidenceBucket, string> = {
   LOW: "bg-[var(--color-low)]",
 };
 
-const BUCKET_KO: Record<ConfidenceBucket, string> = {
-  HIGH: "High · 높음",
-  MEDIUM: "Medium · 보통",
-  LOW: "Low · 낮음",
+/** The bucket, named in the reader's language. Korean pairs it with the English word. */
+const BUCKET_LABELS: Record<Locale, Record<ConfidenceBucket, string>> = {
+  ko: { HIGH: "High · 높음", MEDIUM: "Medium · 보통", LOW: "Low · 낮음" },
+  en: { HIGH: "High", MEDIUM: "Medium", LOW: "Low" },
+  zh: { HIGH: "高", MEDIUM: "中", LOW: "低" },
 };
 
 /**
@@ -37,10 +38,12 @@ export function ConfidenceMeter({
   live = false,
   size = "md",
   className,
+  locale = "ko",
 }: {
   probability: number;
   bucket: ConfidenceBucket;
   freshnessLabel: string;
+  locale?: Locale;
   /** POS-connected stores get a pulsing dot. */
   live?: boolean;
   size?: "sm" | "md" | "lg";
@@ -71,7 +74,7 @@ export function ConfidenceMeter({
             style={{ width: `${Math.max(3, pct)}%` }}
           />
         </div>
-        <Badge tone={BUCKET_TONE[bucket]}>{BUCKET_KO[bucket]}</Badge>
+        <Badge tone={BUCKET_TONE[bucket]}>{BUCKET_LABELS[locale][bucket]}</Badge>
       </div>
 
       <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-ink-dim)]">

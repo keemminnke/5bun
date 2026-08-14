@@ -3,10 +3,11 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { HoldStatus } from "@/db/schema";
+import type { Locale } from "@/lib/types";
 import { ConfidenceMeter } from "@/components/confidence";
-import { CASE_CATEGORY_LABELS } from "@/components/status";
+import { freshnessLabel, mt, statusDict } from "@/lib/i18n-merchant";
 import { Badge, Button, Card, Chip, SectionHeading, cx, formatKrw } from "@/components/ui";
-import { formatAgeKo, formatClockKo } from "@/lib/time";
+import { formatAge, formatClock } from "@/lib/time";
 import type { CustomerServiceReply } from "@/lib/types";
 
 /**
@@ -74,12 +75,15 @@ export function CustomerChat({
   holdId,
   holdStatus,
   customerName,
+  locale = "ko",
 }: {
   storeId: string;
   holdId: string;
   holdStatus: HoldStatus;
   customerName: string | null;
+  locale?: Locale;
 }) {
+  const t = (korean: string) => mt(locale, korean);
   const router = useRouter();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const sequence = useRef(0);
@@ -114,7 +118,7 @@ export function CustomerChat({
 
       if (!res.ok) {
         const detail = payload as { error?: string };
-        setError(detail.error ?? "답변을 받지 못했습니다. 다시 시도해 주세요.");
+        setError(detail.error ?? t("답변을 받지 못했습니다. 다시 시도해 주세요."));
         return;
       }
 
@@ -133,7 +137,7 @@ export function CustomerChat({
       // The reply may have moved the deadline — re-render the server data behind it.
       router.refresh();
     } catch {
-      setError("네트워크 오류로 메시지를 보내지 못했습니다.");
+      setError(t("네트워크 오류로 메시지를 보내지 못했습니다."));
     } finally {
       setPending(false);
     }
@@ -155,16 +159,15 @@ export function CustomerChat({
   return (
     <Card className="min-w-0 p-4 sm:p-5">
       <SectionHeading
-        title="고객응대 에이전트"
-        subtitle="예약·재고·매장 정책을 직접 확인한 뒤 답변합니다."
-        action={<Badge tone="pink">AI 응대</Badge>}
+        title={t("고객응대 에이전트")}
+        subtitle={t("예약·재고·매장 정책을 직접 확인한 뒤 답변합니다.")}
+        action={<Badge tone="pink">{t("AI 응대")}</Badge>}
       />
 
       <div className="mt-4 space-y-3">
         {items.length === 0 ? (
           <p className="rounded-xl border border-dashed border-[var(--color-line)] p-3.5 text-xs leading-relaxed text-[var(--color-muted)]">
-            픽업 시간 변경, 예약 상태, 재고 문의를 남겨보세요. 모든 답변에는 어떤 근거로 답했는지
-            (매장 정책 · 재고 스냅샷 · 예약 상태)가 함께 표시됩니다.
+            {t("픽업 시간 변경, 예약 상태, 재고 문의를 남겨보세요. 모든 답변에는 어떤 근거로 답했는지 함께 표시됩니다.")}
           </p>
         ) : null}
 
@@ -178,7 +181,7 @@ export function CustomerChat({
                 {item.text}
               </p>
               <p className="tnum mt-1 text-right text-[10px] text-[var(--color-muted)]">
-                {formatClockKo(item.at)}
+                {formatClock(locale, item.at)}
               </p>
             </div>
           ) : (
@@ -187,11 +190,12 @@ export function CustomerChat({
               reply={item.reply}
               holdStatusAtSend={item.holdStatusAtSend}
               at={item.at}
+              locale={locale}
             />
           ),
         )}
 
-        {pending ? <PendingTrace /> : null}
+        {pending ? <PendingTrace locale={locale} /> : null}
         {error ? (
           <p className="rounded-xl border border-[color-mix(in_srgb,var(--color-low)_40%,transparent)] bg-[color-mix(in_srgb,var(--color-low)_10%,transparent)] px-3 py-2 text-xs text-[var(--color-low)]">
             {error}
@@ -207,12 +211,12 @@ export function CustomerChat({
             data-testid={`cs-quick-${index}`}
             disabled={pending}
             onClick={() => {
-              setInput(text);
+              setInput(t(text));
               inputRef.current?.focus();
             }}
             className="max-w-full rounded-full border border-[var(--color-line)] bg-[var(--color-surface-2)] px-3 py-1.5 text-left text-[11px] leading-snug text-[var(--color-ink-dim)] transition-colors hover:border-[var(--color-pink)] hover:text-[var(--color-ink)] disabled:opacity-45"
           >
-            {text}
+            {t(text)}
           </button>
         ))}
       </div>
@@ -225,17 +229,17 @@ export function CustomerChat({
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="예: 8시 30분에 도착할 것 같아요. 예약을 연장할 수 있나요?"
+          placeholder={t("예: 8시 30분에 도착할 것 같아요. 예약을 연장할 수 있나요?")}
           className="w-full resize-none rounded-xl border border-[var(--color-line)] bg-[var(--color-bg-soft)] px-3 py-2.5 text-sm leading-relaxed text-[var(--color-ink)] transition-colors placeholder:text-[var(--color-muted)] focus:border-[var(--color-pink)]"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[10px] text-[var(--color-muted)]">Enter 전송 · Shift+Enter 줄바꿈</p>
+          <p className="text-[10px] text-[var(--color-muted)]">{t("Enter 전송 · Shift+Enter 줄바꿈")}</p>
           <Button
             type="submit"
             data-testid="cs-send"
             disabled={pending || input.trim().length === 0}
           >
-            {pending ? "근거 확인 중…" : "보내기"}
+            {pending ? t("근거 확인 중…") : t("보내기")}
           </Button>
         </div>
       </form>
@@ -249,11 +253,14 @@ function AgentReply({
   reply,
   holdStatusAtSend,
   at,
+  locale,
 }: {
   reply: CustomerServiceReply;
   holdStatusAtSend: HoldStatus;
   at: string;
+  locale: Locale;
 }) {
+  const t = (korean: string) => mt(locale, korean);
   const needsHuman = reply.outcome === "NEEDS_HUMAN";
 
   return (
@@ -269,13 +276,13 @@ function AgentReply({
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge tone="pink">
-          고객응대 에이전트
+          {t("고객응대 에이전트")}
           <span className="font-mono text-[9px] uppercase opacity-60">AI</span>
         </Badge>
-        <Chip>{CASE_CATEGORY_LABELS[reply.category] ?? reply.category}</Chip>
-        <Chip>{reply.provider === "XAI" ? "Grok 작성" : "Demo Agent 작성"}</Chip>
+        <Chip>{statusDict(locale).category[reply.category] ?? reply.category}</Chip>
+        <Chip>{reply.provider === "XAI" ? t("Grok 작성") : t("Demo Agent 작성")}</Chip>
         <span className="tnum ml-auto text-[10px] text-[var(--color-muted)]">
-          {formatClockKo(at)}
+          {formatClock(locale, at)}
         </span>
       </div>
 
@@ -283,11 +290,11 @@ function AgentReply({
         {reply.message}
       </p>
 
-      {needsHuman ? <HandoffBlock reason={reply.handoffReason} /> : null}
+      {needsHuman ? <HandoffBlock reason={reply.handoffReason} locale={locale} /> : null}
 
       {reply.grounding.length > 0 ? (
         <div className="mt-3">
-          <p className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">답변 근거</p>
+          <p className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">{t("답변 근거")}</p>
           <ul data-testid="cs-grounding" className="mt-1.5 flex flex-col gap-1.5">
             {reply.grounding.map((item, index) => (
               <li
@@ -304,7 +311,7 @@ function AgentReply({
                   </span>
                   {item.observedAt ? (
                     <span className="tnum ml-auto shrink-0 text-[10px] text-[var(--color-muted)]">
-                      {formatAgeKo(item.observedAt)} {OBSERVED_SUFFIX[item.kind]}
+                      {formatAge(locale, item.observedAt)} {OBSERVED_SUFFIX[item.kind]}
                     </span>
                   ) : null}
                 </p>
@@ -317,11 +324,11 @@ function AgentReply({
         </div>
       ) : null}
 
-      {reply.actions.length > 0 ? <ActionLog actions={reply.actions} /> : null}
+      {reply.actions.length > 0 ? <ActionLog actions={reply.actions} locale={locale} /> : null}
 
       {reply.substitutes && reply.substitutes.length > 0 ? (
         <div className="mt-3">
-          <p className="text-[11px] font-medium text-[var(--color-ink-dim)]">대체 상품 제안</p>
+          <p className="text-[11px] font-medium text-[var(--color-ink-dim)]">{t("대체 상품 제안")}</p>
           <ul className="mt-1.5 space-y-2">
             {reply.substitutes.map((substitute) => (
               <li
@@ -334,7 +341,8 @@ function AgentReply({
                   {substitute.product.name}
                 </p>
                 <p className="tnum mt-0.5 text-xs text-[var(--color-muted)]">
-                  {substitute.store.name} · 도보 {substitute.walkingMinutes}분 ·{" "}
+                  {substitute.store.name} · {t("도보")} {substitute.walkingMinutes}
+                  {t("분")} ·{" "}
                   {formatKrw(substitute.product.price)}
                 </p>
                 <div className="mt-2">
@@ -342,7 +350,12 @@ function AgentReply({
                     size="sm"
                     probability={substitute.inventory.pAvailable}
                     bucket={substitute.inventory.bucket}
-                    freshnessLabel={substitute.inventory.freshnessLabel}
+                    freshnessLabel={freshnessLabel(
+                      locale,
+                      substitute.inventory.source,
+                      substitute.inventory.confidence.ageMinutes,
+                    )}
+                    locale={locale}
                     live={
                       substitute.store.connectorKind === "POS" &&
                       substitute.store.connectorStatus === "HEALTHY"
@@ -362,12 +375,13 @@ function AgentReply({
 }
 
 /** Escalation is a feature: amber, calm, and explicit about what happens next. */
-function HandoffBlock({ reason }: { reason: string | null }) {
+function HandoffBlock({ reason, locale }: { reason: string | null; locale: Locale }) {
+  const t = (korean: string) => mt(locale, korean);
   return (
     <div className="mt-3 rounded-xl border border-[color-mix(in_srgb,var(--color-medium)_45%,transparent)] bg-[color-mix(in_srgb,var(--color-medium)_12%,transparent)] p-3">
       <p className="flex items-center gap-1.5 text-sm font-semibold text-[var(--color-medium)]">
         <span aria-hidden="true">↗</span>
-        점주에게 전달됨
+        {t("점주에게 전달됨")}
       </p>
       {reason ? (
         <p className="mt-1 break-words text-xs leading-relaxed text-[var(--color-ink-dim)]">
@@ -375,19 +389,21 @@ function HandoffBlock({ reason }: { reason: string | null }) {
         </p>
       ) : null}
       <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--color-muted)]">
-        정책 범위를 벗어난 요청은 에이전트가 임의로 처리하지 않고 점주 확인을 받습니다. 기존 예약은
-        그대로 유지됩니다.
+        {t("정책 범위를 벗어난 요청은 에이전트가 임의로 처리하지 않고 점주 확인을 받습니다. 기존 예약은 그대로 유지됩니다.")}
       </p>
     </div>
   );
 }
 
-function ActionLog({ actions }: { actions: AgentAction[] }) {
+function ActionLog({ actions, locale }: { actions: AgentAction[]; locale: Locale }) {
+  const t = (korean: string) => mt(locale, korean);
   return (
     <details className="group mt-3 rounded-lg border border-[var(--color-line-soft)] bg-[var(--color-bg-soft)] px-2.5 py-1.5">
       <summary className="cursor-pointer list-none text-[11px] text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink-dim)]">
-        <span className="group-open:hidden">에이전트가 사용한 도구 {actions.length}개 보기</span>
-        <span className="hidden group-open:inline">도구 기록 접기</span>
+        <span className="group-open:hidden">
+          {t("에이전트가 사용한 도구 보기")} ({actions.length})
+        </span>
+        <span className="hidden group-open:inline">{t("도구 기록 접기")}</span>
       </summary>
       <ul className="mt-1.5 space-y-1.5">
         {actions.map((action, index) => (
@@ -406,11 +422,12 @@ function ActionLog({ actions }: { actions: AgentAction[] }) {
   );
 }
 
-function PendingTrace() {
+function PendingTrace({ locale }: { locale: Locale }) {
+  const t = (korean: string) => mt(locale, korean);
   return (
     <div className="min-w-0 rounded-2xl rounded-bl-md border border-[var(--color-line)] border-l-2 border-l-[var(--color-pink)] bg-[var(--color-surface)] p-3.5">
       <p className="text-xs text-[var(--color-muted)]">
-        근거 확인 중 · 예약 상태 → 재고 스냅샷 → 매장 정책
+        {t("근거 확인 중 · 예약 상태 → 재고 스냅샷 → 매장 정책")}
       </p>
       <div className="relative mt-2 h-1 overflow-hidden rounded-full bg-[var(--color-surface-3)]">
         <div className="animate-sweep absolute inset-y-0 w-1/3 rounded-full bg-[var(--color-pink)]" />

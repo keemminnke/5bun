@@ -38,6 +38,12 @@ export function won(locale: Locale, amount: number): string {
     : `₩${Math.round(amount).toLocaleString("en-US")}`;
 }
 
+export function coverLabel(locale: Locale, daysOfCover: number): string {
+  if (locale === "en") return `about ${daysOfCover} days`;
+  if (locale === "zh") return `约 ${daysOfCover} 天后`;
+  return `약 ${daysOfCover}일 후`;
+}
+
 export function clock(locale: Locale, iso: string): string {
   return locale === "ko" ? formatClockKo(iso) : seoulHhMm(iso);
 }
@@ -213,4 +219,50 @@ function anonymousCustomer(locale: Locale): string {
   if (locale === "en") return "Customer";
   if (locale === "zh") return "顾客";
   return "고객";
+}
+
+/* ─────────────── what the shop agent writes back when it decides ─────────────── */
+
+/** Why a hold could not be granted: the shelf simply does not hold that many. */
+export function shortStockSentence(
+  locale: Locale,
+  freshness: string,
+  available: number,
+  wanted: number,
+): string {
+  if (locale === "en") {
+    return `As of ${freshness} only ${available} can be reserved, so ${wanted} is more than the shelf holds.`;
+  }
+  if (locale === "zh") {
+    return `截至${freshness}，可预留数量为 ${available} 件，因此无法预留 ${wanted} 件。`;
+  }
+  return `${freshness} 기준 예약 가능 수량이 ${available}개여서 ${wanted}개 예약은 어렵습니다.`;
+}
+
+/** Granted: the count it rested on, and how long it is held for. */
+export function holdGrantedSentence(
+  locale: Locale,
+  freshness: string,
+  available: number,
+  quantity: number,
+  untilClock: string,
+): string {
+  if (locale === "en") {
+    return `As of ${freshness} there were ${available} on the shelf; ${quantity} are held for you until ${untilClock}.`;
+  }
+  if (locale === "zh") {
+    return `截至${freshness}，货架上有 ${available} 件；已为您保留 ${quantity} 件至 ${untilClock}。`;
+  }
+  return `${freshness} 기준 재고 ${available}개 중 ${quantity}개를 ${untilClock}까지 예약했습니다.`;
+}
+
+/** Held, but the snapshot is too old to confirm without the owner looking. */
+export function holdPendingSentence(locale: Locale, age: string, quantity: number): string {
+  if (locale === "en") {
+    return `The stock reading is from ${age}, so the owner needs to confirm. ${quantity} are set aside until they do.`;
+  }
+  if (locale === "zh") {
+    return `库存信息为${age}的读数，需要店主确认。在此之前已为您留出 ${quantity} 件。`;
+  }
+  return `재고 정보가 ${age} 기준이라 점주 확인이 필요합니다. 확인 전까지 ${quantity}개를 잡아둡니다.`;
 }

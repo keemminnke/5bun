@@ -14,7 +14,12 @@ const FOLLOW_UP =
 
 test("시나리오 1 — 영어 선물 요청을 구조화하고, 되물은 뒤, 성수 로컬 후보 3건을 낸다", async ({
   page,
+  context,
 }) => {
+  // Maya reads the site in English, so the example she taps is the English one.
+  await context.addCookies([
+    { name: "fivebun_locale", value: "en", url: "http://127.0.0.1:3100" },
+  ]);
   await page.goto("/");
 
   await page.getByTestId("example-prompt-0").click();

@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { ConfidencePill } from "@/components/confidence";
 import { Badge, Button, Chip, cx, formatKrw } from "@/components/ui";
+import { mt } from "@/lib/i18n-merchant";
+import type { Locale } from "@/lib/types";
 
 /**
  * U8 온보딩 폼 (client). 서버 라우트 `/api/merchant/onboarding` 만 호출하고,
@@ -114,7 +116,14 @@ type StoreResponse = {
   store: { name: string; openTime: string; closeTime: string };
 };
 
-export function StoreDetailsForm({ store }: { store: OnboardingStore }) {
+export function StoreDetailsForm({
+  store,
+  locale = "ko",
+}: {
+  store: OnboardingStore;
+  locale?: Locale;
+}) {
+  const t = (korean: string) => mt(locale, korean);
   const router = useRouter();
   const [name, setName] = useState(store.name);
   const [openTime, setOpenTime] = useState(store.openTime);
@@ -152,7 +161,7 @@ export function StoreDetailsForm({ store }: { store: OnboardingStore }) {
 
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-3">
-      <Field label="상점명" htmlFor="store-name" error={errors.name}>
+      <Field label={t("상점명")} htmlFor="store-name" error={errors.name}>
         <input
           id="store-name"
           name="name"
@@ -165,7 +174,7 @@ export function StoreDetailsForm({ store }: { store: OnboardingStore }) {
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="오픈" htmlFor="store-open" error={errors.openTime}>
+        <Field label={t("오픈")} htmlFor="store-open" error={errors.openTime}>
           <input
             id="store-open"
             name="openTime"
@@ -175,7 +184,7 @@ export function StoreDetailsForm({ store }: { store: OnboardingStore }) {
             className={cx(inputClass(Boolean(errors.openTime)), "tnum")}
           />
         </Field>
-        <Field label="마감" htmlFor="store-close" error={errors.closeTime}>
+        <Field label={t("마감")} htmlFor="store-close" error={errors.closeTime}>
           <input
             id="store-close"
             name="closeTime"
@@ -192,10 +201,10 @@ export function StoreDetailsForm({ store }: { store: OnboardingStore }) {
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-[11px] text-[var(--color-muted)]">
-          마감 시간은 예약 종료 시각의 상한으로 쓰입니다.
+          {t("마감 시간은 예약 종료 시각의 상한으로 쓰입니다.")}
         </p>
         <Button type="submit" size="sm" disabled={pending}>
-          {pending ? "저장 중…" : "상점 정보 저장"}
+          {pending ? t("저장 중…") : t("상점 정보 저장")}
         </Button>
       </div>
     </form>
@@ -255,7 +264,14 @@ const EMPTY_PRODUCT = {
   quantity: "",
 };
 
-export function ProductRegisterForm({ storeId }: { storeId: string }) {
+export function ProductRegisterForm({
+  storeId,
+  locale = "ko",
+}: {
+  storeId: string;
+  locale?: Locale;
+}) {
+  const t = (korean: string) => mt(locale, korean);
   const router = useRouter();
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [pending, setPending] = useState(false);
@@ -294,7 +310,7 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label="상품명" htmlFor="product-name" error={errors.name}>
+        <Field label={t("상품명")} htmlFor="product-name" error={errors.name}>
           <input
             id="product-name"
             value={form.name}
@@ -304,7 +320,7 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
             autoComplete="off"
           />
         </Field>
-        <Field label="브랜드" htmlFor="product-brand" error={errors.brand}>
+        <Field label={t("브랜드")} htmlFor="product-brand" error={errors.brand}>
           <input
             id="product-brand"
             value={form.brand}
@@ -314,7 +330,7 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
             autoComplete="off"
           />
         </Field>
-        <Field label="카테고리" htmlFor="product-category" error={errors.category}>
+        <Field label={t("카테고리")} htmlFor="product-category" error={errors.category}>
           <select
             id="product-category"
             value={form.category}
@@ -323,12 +339,12 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
           >
             {CATEGORY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="성별" htmlFor="product-gender" error={errors.gender}>
+        <Field label={t("성별")} htmlFor="product-gender" error={errors.gender}>
           <select
             id="product-gender"
             value={form.gender}
@@ -337,12 +353,12 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
           >
             {GENDER_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="색상" htmlFor="product-color" error={errors.color}>
+        <Field label={t("색상")} htmlFor="product-color" error={errors.color}>
           <input
             id="product-color"
             value={form.color}
@@ -352,7 +368,7 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
             autoComplete="off"
           />
         </Field>
-        <Field label="사이즈" htmlFor="product-size" error={errors.size}>
+        <Field label={t("사이즈")} htmlFor="product-size" error={errors.size}>
           <input
             id="product-size"
             value={form.size}
@@ -362,7 +378,7 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
             autoComplete="off"
           />
         </Field>
-        <Field label="판매가 (원)" htmlFor="product-price" error={errors.price}>
+        <Field label={t("판매가 (원)")} htmlFor="product-price" error={errors.price}>
           <input
             id="product-price"
             inputMode="numeric"
@@ -373,7 +389,7 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
             autoComplete="off"
           />
         </Field>
-        <Field label="원가 (원)" htmlFor="product-cost" error={errors.unitCost}>
+        <Field label={t("원가 (원)")} htmlFor="product-cost" error={errors.unitCost}>
           <input
             id="product-cost"
             inputMode="numeric"
@@ -385,10 +401,10 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
           />
         </Field>
         <Field
-          label="초기 수량 (개)"
+          label={t("초기 수량 (개)")}
           htmlFor="product-quantity"
           error={errors.quantity}
-          hint="점주 직접 확인 스냅샷으로 기록됩니다."
+          hint={t("점주 직접 확인 스냅샷으로 기록됩니다.")}
         >
           <input
             id="product-quantity"
@@ -406,7 +422,7 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
 
       <div className="flex justify-end">
         <Button type="submit" size="sm" disabled={pending}>
-          {pending ? "등록 중…" : "상품 등록"}
+          {pending ? t("등록 중…") : t("상품 등록")}
         </Button>
       </div>
 
@@ -429,13 +445,13 @@ export function ProductRegisterForm({ storeId }: { storeId: string }) {
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Chip>{formatKrw(created.product.price)}</Chip>
-            <Chip>실물 {created.inventory.onHand}개</Chip>
-            <Chip>구매 가능 {created.inventory.available}개</Chip>
+            <Chip>{`${t("실물")} ${created.inventory.onHand}`}</Chip>
+            <Chip>{`${t("구매 가능")} ${created.inventory.available}`}</Chip>
             <Chip>{created.inventory.freshnessLabel}</Chip>
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-[var(--color-ink-dim)]">
-            {created.message} 신뢰도는 서버 규칙 엔진이 출처({created.inventory.sourceLabel})와
-            확인 시각으로 계산했습니다.
+            {created.message}{" "}
+            {t("확인 시각과 출처는 서버가 기록한 값 그대로입니다.")} ({created.inventory.sourceLabel})
           </p>
         </div>
       ) : null}
@@ -486,7 +502,16 @@ const STATUS_TONE: Record<CsvRowStatus, "high" | "low" | "medium"> = {
   AMBIGUOUS: "medium",
 };
 
-export function CsvUploadForm({ storeId, sampleCsv }: { storeId: string; sampleCsv: string }) {
+export function CsvUploadForm({
+  storeId,
+  sampleCsv,
+  locale = "ko",
+}: {
+  storeId: string;
+  sampleCsv: string;
+  locale?: Locale;
+}) {
+  const t = (korean: string) => mt(locale, korean);
   const router = useRouter();
   const [csv, setCsv] = useState(sampleCsv);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -531,7 +556,7 @@ export function CsvUploadForm({ storeId, sampleCsv }: { storeId: string; sampleC
           htmlFor="onboarding-csv"
           className="mb-1 block text-[11px] uppercase tracking-wider text-[var(--color-muted)]"
         >
-          재고 CSV (sku, 상품명, 수량)
+          {t("재고 CSV (sku, 상품명, 수량)")}
         </label>
         <textarea
           id="onboarding-csv"
@@ -557,7 +582,7 @@ export function CsvUploadForm({ storeId, sampleCsv }: { storeId: string; sampleC
             pending && "pointer-events-none opacity-45",
           )}
         >
-          파일 선택 (.csv)
+          {t("파일 선택 (.csv)")}
           <input
             type="file"
             accept=".csv,text/csv,text/plain"
@@ -576,7 +601,7 @@ export function CsvUploadForm({ storeId, sampleCsv }: { storeId: string; sampleC
             setFileName(null);
           }}
         >
-          샘플 다시 채우기
+          {t("샘플 다시 채우기")}
         </Button>
         {fileName ? (
           <Chip>
@@ -590,7 +615,7 @@ export function CsvUploadForm({ storeId, sampleCsv }: { storeId: string; sampleC
           data-testid="onboarding-csv-submit"
           disabled={pending}
         >
-          {pending ? "업로드 중…" : "CSV 업로드"}
+          {pending ? t("업로드 중…") : t("CSV 업로드")}
         </Button>
       </div>
 
@@ -600,31 +625,31 @@ export function CsvUploadForm({ storeId, sampleCsv }: { storeId: string; sampleC
         <div className="space-y-2">
           <p className="text-sm font-semibold text-[var(--color-ink)]">{result.message}</p>
           <div className="flex flex-wrap items-center gap-1.5">
-            <Chip>총 {result.summary.total}행</Chip>
-            <Chip>적용됨 {result.summary.applied}</Chip>
-            <Chip>상품 없음 {result.summary.notFound}</Chip>
+            <Chip>{`${t("총")} ${result.summary.total}`}</Chip>
+            <Chip>{`${t("적용됨")} ${result.summary.applied}`}</Chip>
+            <Chip>{`${t("상품 없음")} ${result.summary.notFound}`}</Chip>
             {result.summary.invalidQuantity > 0 ? (
-              <Chip>수량 오류 {result.summary.invalidQuantity}</Chip>
+              <Chip>{`${t("수량 오류")} ${result.summary.invalidQuantity}`}</Chip>
             ) : null}
             {result.summary.ambiguous > 0 ? (
-              <Chip>중복 일치 {result.summary.ambiguous}</Chip>
+              <Chip>{`${t("중복 일치")} ${result.summary.ambiguous}`}</Chip>
             ) : null}
           </div>
 
           <p className="text-[11px] text-[var(--color-muted)] sm:hidden">
-            표를 옆으로 밀면 결과와 신뢰도가 보입니다.
+            {t("표를 옆으로 밀면 결과와 신뢰도가 보입니다.")}
           </p>
 
           <div className="-mx-1 overflow-x-auto px-1">
             <table className="w-full min-w-[36rem] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--color-line)] text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
-                  <th className="py-1.5 pr-2 font-medium">행</th>
+                  <th className="py-1.5 pr-2 font-medium">{t("행")}</th>
                   <th className="py-1.5 pr-2 font-medium">sku</th>
-                  <th className="py-1.5 pr-2 font-medium">상품</th>
-                  <th className="py-1.5 pr-2 text-right font-medium">수량</th>
-                  <th className="py-1.5 pr-2 font-medium">결과</th>
-                  <th className="py-1.5 font-medium">신뢰도</th>
+                  <th className="py-1.5 pr-2 font-medium">{t("상품")}</th>
+                  <th className="py-1.5 pr-2 text-right font-medium">{t("수량")}</th>
+                  <th className="py-1.5 pr-2 font-medium">{t("결과")}</th>
+                  <th className="py-1.5 font-medium">{t("신뢰도")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -661,7 +686,7 @@ export function CsvUploadForm({ storeId, sampleCsv }: { storeId: string; sampleC
                             {row.freshnessLabel}
                             {row.posEquivalentScore !== null ? (
                               <>
-                                {" · POS 연동이면 "}
+                                {` · ${t("POS 연동이면")} `}
                                 {Math.round(row.posEquivalentScore * 100)}%
                               </>
                             ) : null}

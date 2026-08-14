@@ -52,6 +52,7 @@ const PLACE_LABELS: Record<Locale, Record<string, string>> = {
     건대: "Konkuk Univ.",
     왕십리: "Wangsimni",
     강남: "Gangnam",
+    한강: "Han River",
   },
   zh: {
     성수: "圣水",
@@ -61,6 +62,7 @@ const PLACE_LABELS: Record<Locale, Record<string, string>> = {
     건대: "建国大学",
     왕십리: "往十里",
     강남: "江南",
+    한강: "汉江",
   },
 };
 

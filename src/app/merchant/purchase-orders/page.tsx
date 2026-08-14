@@ -1,6 +1,7 @@
 import { PoCard } from "@/components/merchant/po-card";
 import { PageShell } from "@/components/site-header";
-import { EmptyState, LinkButton, MockNote, SectionHeading, cx, formatKrw } from "@/components/ui";
+import { EmptyState, LinkButton, MockNote, SectionHeading, cx } from "@/components/ui";
+import { won } from "@/lib/merchant/prose";
 import { listPurchaseOrders } from "@/lib/merchant/purchase-orders";
 import { DEMO_MERCHANT_USER_ID, DEMO_MERCHANT_USER_NAME, DEMO_STORE_ID } from "@/lib/session";
 import type { PurchaseOrderView } from "@/lib/types";
@@ -46,18 +47,16 @@ export default async function PurchaseOrdersPage() {
           merchant console · purchase orders
         </p>
         <h1 className="mt-1 text-xl font-semibold tracking-tight text-[var(--color-ink)]">
-          발주 관리
+          {t("발주 관리")}
         </h1>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--color-muted)]">
-          에이전트는 재고 규칙으로 <span className="text-[var(--color-ink-dim)]">초안(DRAFT)</span>
-          까지만 만듭니다. 승인·전송·입고는 점주 계정으로만 실행되고, 모든 단계가 감사 기록에
-          남습니다.
+          {t("에이전트는 재고 규칙으로 초안(DRAFT)까지만 만듭니다. 승인·전송·입고는 점주 계정으로만 실행되고, 모든 단계가 감사 기록에 남습니다.")}
         </p>
       </header>
 
       {/* ── lifecycle rail ───────────────────────────────────────────────────── */}
       <section
-        aria-label="발주 상태 흐름"
+        aria-label={t("발주 상태 흐름")}
         className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-3"
       >
         <div className="flex items-stretch gap-1 overflow-x-auto pb-1">
@@ -88,17 +87,17 @@ export default async function PurchaseOrdersPage() {
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
                       style={{ backgroundColor: active ? step.accent : "var(--color-line)" }}
                     />
-                    {step.label}
+                    {t(step.label)}
                   </p>
                   <p
                     className="tnum mt-1 text-2xl font-semibold leading-none"
                     style={{ color: active ? step.accent : "var(--color-muted)" }}
                   >
                     {count}
-                    <span className="ml-0.5 text-[11px] font-normal text-[var(--color-muted)]">건</span>
+                    <span className="ml-0.5 text-[11px] font-normal text-[var(--color-muted)]">{t("건")}</span>
                   </p>
                   <p className="mt-1 font-mono text-[9px] uppercase tracking-wider text-[var(--color-muted)]">
-                    {step.status} · {step.hint}
+                    {step.status} · {t(step.hint)}
                   </p>
                 </div>
               </div>
@@ -108,12 +107,13 @@ export default async function PurchaseOrdersPage() {
 
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--color-line-soft)] pt-2">
           <p className="tnum text-[11px] text-[var(--color-muted)]">
-            진행 중 <span className="text-[var(--color-ink-dim)]">{inFlight.length}건</span> · 예상
-            금액 <span className="text-[var(--color-ink-dim)]">{formatKrw(inFlightCost)}</span>
-            {counts.CANCELLED > 0 ? ` · 취소 ${counts.CANCELLED}건` : null}
+            {t("진행 중")} <span className="text-[var(--color-ink-dim)]">{inFlight.length}</span> ·{" "}
+            {t("예상 금액")}{" "}
+            <span className="text-[var(--color-ink-dim)]">{won(locale, inFlightCost)}</span>
+            {counts.CANCELLED > 0 ? ` · ${t("취소")} ${counts.CANCELLED}` : null}
           </p>
           <div className="ml-auto">
-            <MockNote>공급사 전송과 입고는 이 프로토타입에서 모두 시뮬레이션입니다.</MockNote>
+            <MockNote>{t("공급사 전송과 입고는 이 프로토타입에서 모두 시뮬레이션입니다.")}</MockNote>
           </div>
         </div>
       </section>
@@ -122,10 +122,10 @@ export default async function PurchaseOrdersPage() {
       <section className="space-y-3">
         <SectionHeading
           title={t("발주서")}
-          subtitle={`${purchaseOrders.length}건 · 최신순`}
+          subtitle={`${purchaseOrders.length} · ${t("최신순")}`}
           action={
             <LinkButton href="/merchant/operations" variant="secondary" size="sm">
-              품절 위험 보기
+              {t("품절 위험 보기")}
             </LinkButton>
           }
         />
@@ -133,10 +133,10 @@ export default async function PurchaseOrdersPage() {
         {purchaseOrders.length === 0 ? (
           <EmptyState
             title={t("아직 발주서가 없습니다.")}
-            detail="운영 브리핑의 품절 위험 카드에서 '발주 초안 만들기'를 누르면 여기에 DRAFT가 생깁니다."
+            detail={t("운영 브리핑의 품절 위험 카드에서 '발주 초안 만들기'를 누르면 여기에 DRAFT가 생깁니다.")}
             action={
               <LinkButton href="/merchant/operations" variant="primary" size="sm">
-                운영 브리핑으로 이동
+                {t("운영 브리핑으로 이동")}
               </LinkButton>
             }
           />
@@ -148,6 +148,7 @@ export default async function PurchaseOrdersPage() {
                 po={po}
                 merchantUserId={DEMO_MERCHANT_USER_ID}
                 merchantUserName={DEMO_MERCHANT_USER_NAME}
+                locale={locale}
               />
             ))}
           </div>

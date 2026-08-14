@@ -4,6 +4,7 @@ import { ReservationView } from "@/components/consumer/reservation-view";
 import { PageShell } from "@/components/site-header";
 import { getHoldView } from "@/lib/holds/service";
 import { getAvailability } from "@/lib/inventory/availability";
+import { getLocale } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export default async function ReservationPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const locale = await getLocale();
   const hold = getHoldView(id);
   if (!hold) notFound();
 
@@ -31,12 +33,13 @@ export default async function ReservationPage({
   return (
     <PageShell variant="consumer">
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-5">
-        <ReservationView hold={hold} evidence={evidence} />
+        <ReservationView hold={hold} evidence={evidence} locale={locale} />
         <CustomerChat
           storeId={hold.store.id}
           holdId={hold.id}
           holdStatus={hold.status}
           customerName={hold.customerName}
+          locale={locale}
         />
       </div>
     </PageShell>

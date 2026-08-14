@@ -2,17 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CaseResolveForm, CaseThread, type ThreadGroundingChip, type ThreadMessage } from "@/components/merchant/case-thread";
 import { PageShell } from "@/components/site-header";
-import {
-  CASE_CATEGORY_LABELS,
-  CaseStatusPill,
-  HoldStatusPill,
-  PriorityPill,
-} from "@/components/status";
+import { CaseStatusPill, HoldStatusPill, PriorityPill } from "@/components/status";
 import { Badge, Card, KeyValue, LinkButton, MockNote, SectionHeading, cx } from "@/components/ui";
 import { getCaseView } from "@/lib/customer/service";
 import { DEMO_MERCHANT_USER_ID, DEMO_MERCHANT_USER_NAME } from "@/lib/session";
-import { formatAgeKo, formatDateTimeKo, nowIso } from "@/lib/time";
-import type { CaseView } from "@/lib/types";
+import { formatAge, formatStamp, nowIso } from "@/lib/time";
+import { mt, statusDict } from "@/lib/i18n-merchant";
+import { colorLabel } from "@/lib/labels";
+import { getLocale } from "@/lib/locale";
+import type { CaseView, Locale } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -68,11 +66,13 @@ export default async function CaseDetailPage({
   params: Promise<{ caseId: string }>;
 }) {
   const { caseId } = await params;
+  const locale = await getLocale();
+  const t = (korean: string) => mt(locale, korean);
   const view = getCaseView(caseId);
   if (!view) notFound();
 
   const now = nowIso();
-  const messages = view.messages.map((message) => toThreadMessage(message));
+  const messages = view.messages.map((message) => toThreadMessage(message, locale));
   const usedPolicyIds = collectUsedPolicyIds(view);
   const policies = [...view.policies].sort(
     (a, b) => Number(usedPolicyIds.has(b.id)) - Number(usedPolicyIds.has(a.id)),
@@ -87,23 +87,23 @@ export default async function CaseDetailPage({
           href="/merchant/inbox"
           className="text-[11px] text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink-dim)]"
         >
-          ← 고객 문의 목록
+          ← {t("고객 문의 목록")}
         </Link>
         <SectionHeading
           className="mt-2"
-          title={CASE_CATEGORY_LABELS[view.category] ?? view.category}
-          subtitle="고객 대화, 인용된 매장 정책, 에이전트가 실행하거나 차단한 액션이 모두 기록됩니다."
+          title={statusDict(locale).category[view.category] ?? view.category}
+          subtitle={t("고객 대화, 인용된 매장 정책, 에이전트가 실행하거나 차단한 액션이 모두 기록됩니다.")}
         />
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span data-testid="case-status" data-status={view.resolutionStatus}>
-            <CaseStatusPill status={view.resolutionStatus} />
+            <CaseStatusPill status={view.resolutionStatus} locale={locale} />
           </span>
-          <PriorityPill priority={view.priority} />
+          <PriorityPill priority={view.priority} locale={locale} />
           <Badge tone="neutral">
-            {view.customerName ?? "익명 고객"}
+            {view.customerName ?? t("익명 고객")}
           </Badge>
           <span className="tnum text-[11px] text-[var(--color-muted)]">
-            접수 {formatDateTimeKo(view.createdAt)} · {formatAgeKo(view.createdAt, now)}
+            {t("접수")} {formatStamp(locale, view.createdAt)} · {formatAge(locale, view.createdAt, now)}
           </span>
           <span className="font-mono text-[10px] text-[var(--color-muted)]">{view.id}</span>
         </div>
@@ -112,13 +112,13 @@ export default async function CaseDetailPage({
       {view.handoffReason && !isResolved ? (
         <div className="rounded-xl border border-[color-mix(in_srgb,var(--color-pink)_40%,transparent)] bg-[color-mix(in_srgb,var(--color-pink)_10%,transparent)] px-3 py-2.5">
           <p className="text-xs font-semibold text-[var(--color-pink-bright)]">
-            AI가 자동으로 처리하지 않았습니다
+            {t("AI가 자동으로 처리하지 않았습니다")}
           </p>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--color-ink-dim)]">
             {view.handoffReason}
           </p>
           <p className="mt-1 text-[11px] text-[var(--color-muted)]">
-            환불·분쟁처럼 되돌리기 어려운 요청은 에이전트가 실행하지 않고 점주에게 넘깁니다.
+            {t("환불·분쟁처럼 되돌리기 어려운 요청은 에이전트가 실행하지 않고 점주에게 넘깁니다.")}
           </p>
         </div>
       ) : null}
@@ -126,50 +126,54 @@ export default async function CaseDetailPage({
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Card className="min-w-0 self-start px-3 py-3 sm:px-4">
           <SectionHeading
-            title={<span className="text-base">대화 내역</span>}
-            subtitle={`${view.messages.length}개 메시지 · 채널 ${view.channel}`}
+            title={<span className="text-base">{t("대화 내역")}</span>}
+            subtitle={`${view.messages.length} ${t("메시지")} · ${t("채널")} ${view.channel}`}
           />
           <div className="mt-3">
-            <CaseThread messages={messages} customerName={view.customerName} />
+            <CaseThread
+              messages={messages}
+              customerName={view.customerName}
+              locale={locale}
+            />
           </div>
         </Card>
 
         <div className="min-w-0 space-y-4">
           <Card className="min-w-0 px-3 py-3 sm:px-4">
-            <SectionHeading title={<span className="text-base">문의 요약</span>} />
+            <SectionHeading title={<span className="text-base">{t("문의 요약")}</span>} />
             <dl className="mt-2 divide-y divide-[var(--color-line-soft)]">
-              <KeyValue label="분류">
-                {CASE_CATEGORY_LABELS[view.category] ?? view.category}
+              <KeyValue label={t("분류")}>
+                {statusDict(locale).category[view.category] ?? view.category}
               </KeyValue>
-              <KeyValue label="우선순위">
-                <PriorityPill priority={view.priority} />
+              <KeyValue label={t("우선순위")}>
+                <PriorityPill priority={view.priority} locale={locale} />
               </KeyValue>
-              <KeyValue label="상태">
-                <CaseStatusPill status={view.resolutionStatus} />
+              <KeyValue label={t("상태")}>
+                <CaseStatusPill status={view.resolutionStatus} locale={locale} />
               </KeyValue>
-              <KeyValue label="담당">
+              <KeyValue label={t("담당")}>
                 {view.assignedTo
                   ? view.assignedTo === DEMO_MERCHANT_USER_ID
                     ? DEMO_MERCHANT_USER_NAME
                     : view.assignedTo
-                  : "미배정"}
+                  : t("미배정")}
               </KeyValue>
-              <KeyValue label="첫 응답">
+              <KeyValue label={t("첫 응답")}>
                 <span className="tnum">
                   {view.firstResponseSeconds === null
-                    ? "기록 없음"
-                    : `${view.firstResponseSeconds}초`}
+                    ? t("기록 없음")
+                    : `${view.firstResponseSeconds}${t("초")}`}
                 </span>
               </KeyValue>
-              <KeyValue label="접수 시각">
-                <span className="tnum">{formatDateTimeKo(view.createdAt)}</span>
+              <KeyValue label={t("접수 시각")}>
+                <span className="tnum">{formatStamp(locale, view.createdAt)}</span>
               </KeyValue>
               {view.resolvedAt ? (
-                <KeyValue label="처리 완료">
-                  <span className="tnum">{formatDateTimeKo(view.resolvedAt)}</span>
+                <KeyValue label={t("처리 완료")}>
+                  <span className="tnum">{formatStamp(locale, view.resolvedAt)}</span>
                 </KeyValue>
               ) : null}
-              <KeyValue label="매장">{view.storeName}</KeyValue>
+              <KeyValue label={t("매장")}>{view.storeName}</KeyValue>
             </dl>
             <p className="mt-2 text-[13px] leading-relaxed text-[var(--color-ink-dim)]">
               {view.summary}
@@ -177,13 +181,13 @@ export default async function CaseDetailPage({
           </Card>
 
           <Card className="min-w-0 px-3 py-3 sm:px-4">
-            <SectionHeading title={<span className="text-base">연결된 예약</span>} />
+            <SectionHeading title={<span className="text-base">{t("연결된 예약")}</span>} />
             <div className="mt-2">
               {view.relatedHold ? (
-                <RelatedHold hold={view.relatedHold} />
+                <RelatedHold hold={view.relatedHold} locale={locale} />
               ) : (
                 <p className="rounded-xl border border-dashed border-[var(--color-line)] px-3 py-4 text-center text-xs text-[var(--color-muted)]">
-                  이 문의에 연결된 예약이 없습니다.
+                  {t("이 문의에 연결된 예약이 없습니다.")}
                 </p>
               )}
             </div>
@@ -191,8 +195,8 @@ export default async function CaseDetailPage({
 
           <Card className="min-w-0 px-3 py-3 sm:px-4">
             <SectionHeading
-              title={<span className="text-base">사용된 정책</span>}
-              subtitle="에이전트는 점주가 승인한 문구만 인용합니다."
+              title={<span className="text-base">{t("사용된 정책")}</span>}
+              subtitle={t("에이전트는 점주가 승인한 문구만 인용합니다.")}
             />
             <ul className="mt-2 space-y-2">
               {policies.map((policy) => {
@@ -216,7 +220,7 @@ export default async function CaseDetailPage({
                       <Badge tone="neutral">
                         {POLICY_TYPE_LABELS[policy.policyType] ?? policy.policyType}
                       </Badge>
-                      {used ? <Badge tone="pink">이 문의에 인용됨</Badge> : null}
+                      {used ? <Badge tone="pink">{t("이 문의에 인용됨")}</Badge> : null}
                     </div>
                     <blockquote className="mt-1.5 border-l-2 border-[var(--color-line)] pl-2 text-xs leading-relaxed break-words text-[var(--color-ink-dim)]">
                       “{policy.approvedText}”
@@ -226,7 +230,7 @@ export default async function CaseDetailPage({
               })}
               {policies.length === 0 ? (
                 <li className="rounded-xl border border-dashed border-[var(--color-line)] px-3 py-4 text-center text-xs text-[var(--color-muted)]">
-                  등록된 매장 정책이 없습니다.
+                  {t("등록된 매장 정책이 없습니다.")}
                 </li>
               ) : null}
             </ul>
@@ -234,34 +238,33 @@ export default async function CaseDetailPage({
 
           <Card className="min-w-0 px-3 py-3 sm:px-4">
             <SectionHeading
-              title={<span className="text-base">에이전트 액션 감사 로그</span>}
-              subtitle={`총 ${view.actions.length}건${
-                blockedCount > 0 ? ` · 자동 실행 차단 ${blockedCount}건` : ""
+              title={<span className="text-base">{t("에이전트 액션 감사 로그")}</span>}
+              subtitle={`${view.actions.length}${
+                blockedCount > 0 ? ` · ${t("자동 실행 차단")} ${blockedCount}` : ""
               }`}
             />
             <ul className="mt-2 space-y-2">
               {view.actions.map((action) => (
-                <AgentActionRow key={action.id} action={action} now={now} />
+                <AgentActionRow key={action.id} action={action} now={now} locale={locale} />
               ))}
               {view.actions.length === 0 ? (
                 <li className="rounded-xl border border-dashed border-[var(--color-line)] px-3 py-4 text-center text-xs text-[var(--color-muted)]">
-                  기록된 에이전트 액션이 없습니다.
+                  {t("기록된 에이전트 액션이 없습니다.")}
                 </li>
               ) : null}
             </ul>
             <MockNote>
-              모든 도구 호출은 입력·출력 그대로 저장됩니다. BLOCKED는 오류가 아니라 정책상 자동 실행이
-              막힌 정상 동작입니다.
+              {t("모든 도구 호출은 입력·출력 그대로 저장됩니다. BLOCKED는 오류가 아니라 정책상 자동 실행이 막힌 정상 동작입니다.")}
             </MockNote>
           </Card>
 
           <Card className="min-w-0 px-3 py-3 sm:px-4">
             <SectionHeading
-              title={<span className="text-base">점주 처리</span>}
+              title={<span className="text-base">{t("점주 처리")}</span>}
               subtitle={
                 isResolved
-                  ? "이미 점주가 처리한 문의입니다."
-                  : "확인 후 처리 내용을 남기면 고객 대화와 감사 로그에 함께 기록됩니다."
+                  ? t("이미 점주가 처리한 문의입니다.")
+                  : t("확인 후 처리 내용을 남기면 고객 대화와 감사 로그에 함께 기록됩니다.")
               }
             />
             <div className="mt-3">
@@ -269,14 +272,15 @@ export default async function CaseDetailPage({
                 <div className="rounded-xl border border-[color-mix(in_srgb,var(--color-info)_35%,transparent)] bg-[color-mix(in_srgb,var(--color-info)_10%,transparent)] px-3 py-2.5 text-xs leading-relaxed text-[var(--color-info)]">
                   {view.assignedTo === DEMO_MERCHANT_USER_ID
                     ? DEMO_MERCHANT_USER_NAME
-                    : (view.assignedTo ?? "점주")}
-                  {view.resolvedAt ? ` · ${formatDateTimeKo(view.resolvedAt)}` : ""} 처리 완료
+                    : (view.assignedTo ?? t("점주"))}
+                  {view.resolvedAt ? ` · ${formatStamp(locale, view.resolvedAt)}` : ""} {t("처리 완료")}
                 </div>
               ) : (
                 <CaseResolveForm
                   caseId={view.id}
                   merchantUserId={DEMO_MERCHANT_USER_ID}
                   merchantUserName={DEMO_MERCHANT_USER_NAME}
+                  locale={locale}
                 />
               )}
             </div>
@@ -289,29 +293,36 @@ export default async function CaseDetailPage({
 
 /* ──────────────────────────────── related hold ──────────────────────────────── */
 
-function RelatedHold({ hold }: { hold: NonNullable<CaseView["relatedHold"]> }) {
+function RelatedHold({
+  hold,
+  locale,
+}: {
+  hold: NonNullable<CaseView["relatedHold"]>;
+  locale: Locale;
+}) {
+  const t = (korean: string) => mt(locale, korean);
   return (
     <div className="min-w-0 space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <HoldStatusPill status={hold.status} />
+        <HoldStatusPill status={hold.status} locale={locale} />
         <span className="tnum text-[11px] text-[var(--color-muted)]">
-          {formatDateTimeKo(hold.expiresAt)}까지
+          {t("마감")} {formatStamp(locale, hold.expiresAt)}
         </span>
       </div>
       <p className="text-sm font-semibold break-words text-[var(--color-ink)]">
         {hold.product.name}
         <span className="ml-2 text-[11px] font-normal text-[var(--color-muted)]">
-          {hold.product.color} · {hold.product.size} · {hold.quantity}개
+          {colorLabel(locale, hold.product.color)} · {hold.product.size} · {hold.quantity}
         </span>
       </p>
       <p className="text-[11px] text-[var(--color-muted)]">
-        {hold.store.name} · 도보 {hold.walkingMinutes}분
+        {hold.store.name} · {t("도보")} {hold.walkingMinutes}{t("분")}
       </p>
       <p className="tnum rounded-lg border border-[color-mix(in_srgb,var(--color-pink)_45%,transparent)] bg-[var(--color-bg-soft)] px-3 py-2 text-center font-mono text-base tracking-[0.2em] text-[var(--color-ink)]">
         {hold.pickupCode}
       </p>
       <LinkButton href={`/reservation/${hold.id}`} variant="secondary" size="sm" className="w-full">
-        예약 상세 보기
+        {t("예약 상세 보기")}
       </LinkButton>
     </div>
   );
@@ -322,10 +333,13 @@ function RelatedHold({ hold }: { hold: NonNullable<CaseView["relatedHold"]> }) {
 function AgentActionRow({
   action,
   now,
+  locale,
 }: {
   action: CaseView["actions"][number];
   now: string;
+  locale: Locale;
 }) {
+  const t = (korean: string) => mt(locale, korean);
   const meta = ACTION_STATUS_META[action.status] ?? {
     label: action.status,
     tone: "neutral" as Tone,
@@ -348,7 +362,7 @@ function AgentActionRow({
         </span>
         <Badge tone={meta.tone}>{meta.label}</Badge>
         <span className="tnum ml-auto shrink-0 text-[11px] text-[var(--color-muted)]">
-          {formatAgeKo(action.createdAt, now)}
+          {formatAge(locale, action.createdAt, now)}
         </span>
       </div>
 
@@ -359,44 +373,44 @@ function AgentActionRow({
 
       {isBlocked ? (
         <p className="mt-2 rounded-lg border border-[color-mix(in_srgb,var(--color-pink)_40%,transparent)] bg-[color-mix(in_srgb,var(--color-pink)_10%,transparent)] px-2 py-1.5 text-[11px] leading-relaxed text-[var(--color-ink-dim)]">
-          <span className="font-semibold text-[var(--color-pink-bright)]">안전 장치 작동</span> —
-          에이전트가 임의로 실행하지 않고 점주 승인 대기로 넘겼습니다. 의도된 동작입니다.
+          <span className="font-semibold text-[var(--color-pink-bright)]">{t("안전 장치 작동")}</span>{" "}
+          — {t("에이전트가 임의로 실행하지 않고 점주 승인 대기로 넘겼습니다. 의도된 동작입니다.")}
         </p>
       ) : null}
 
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
         <div className="min-w-0">
-          <dt className="text-[var(--color-muted)]">승인 필요</dt>
+          <dt className="text-[var(--color-muted)]">{t("승인 필요")}</dt>
           <dd className={action.approvalRequired ? "text-[var(--color-medium)]" : "text-[var(--color-ink-dim)]"}>
-            {action.approvalRequired ? "예 (점주 권한)" : "아니오"}
+            {action.approvalRequired ? t("예 (점주 권한)") : t("아니오")}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-[var(--color-muted)]">승인자</dt>
+          <dt className="text-[var(--color-muted)]">{t("승인자")}</dt>
           <dd className="break-all text-[var(--color-ink-dim)]">
             {action.approvedBy
               ? action.approvedBy === DEMO_MERCHANT_USER_ID
                 ? DEMO_MERCHANT_USER_NAME
                 : action.approvedBy
-              : "없음"}
+              : t("없음")}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-[var(--color-muted)]">기록 시각</dt>
-          <dd className="tnum text-[var(--color-ink-dim)]">{formatDateTimeKo(action.createdAt)}</dd>
+          <dt className="text-[var(--color-muted)]">{t("기록 시각")}</dt>
+          <dd className="tnum text-[var(--color-ink-dim)]">{formatStamp(locale, action.createdAt)}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-[var(--color-muted)]">인용 정책</dt>
+          <dt className="text-[var(--color-muted)]">{t("인용 정책")}</dt>
           <dd className="font-mono text-[10px] break-all text-[var(--color-ink-dim)]">
-            {action.policyIds.length > 0 ? action.policyIds.join(", ") : "없음"}
+            {action.policyIds.length > 0 ? action.policyIds.join(", ") : t("없음")}
           </dd>
         </div>
       </dl>
 
       <details className="group mt-2 rounded-lg border border-[var(--color-line-soft)] bg-[var(--color-surface)] px-2 py-1.5">
         <summary className="cursor-pointer list-none text-[11px] text-[var(--color-muted)] transition-colors hover:text-[var(--color-ink-dim)]">
-          <span className="group-open:hidden">입력 · 출력 JSON 보기</span>
-          <span className="hidden group-open:inline">JSON 접기</span>
+          <span className="group-open:hidden">{t("입력 · 출력 JSON 보기")}</span>
+          <span className="hidden group-open:inline">{t("JSON 접기")}</span>
         </summary>
         <JsonBlock label="input" value={action.input} />
         <JsonBlock label="output" value={action.output} />
@@ -428,17 +442,17 @@ function safeStringify(value: unknown): string {
 
 /* ───────────────────────────── message → thread props ───────────────────────────── */
 
-function toThreadMessage(message: CaseView["messages"][number]): ThreadMessage {
+function toThreadMessage(message: CaseView["messages"][number], locale: Locale): ThreadMessage {
   const meta = message.meta;
   return {
     id: message.id,
     senderType: message.senderType,
     content: message.content,
-    timeLabel: formatDateTimeKo(message.createdAt),
+    timeLabel: formatStamp(locale, message.createdAt),
     outcome: readString(meta, "outcome"),
     provider: readString(meta, "provider"),
     handoffReason: readString(meta, "handoffReason"),
-    grounding: readGrounding(meta),
+    grounding: readGrounding(meta, locale),
   };
 }
 
@@ -456,7 +470,7 @@ function readPolicyIds(meta: Record<string, unknown> | null): string[] {
  * Agent messages carry their grounding in `meta_json`. Older rows only kept the policy
  * ids, so those are lifted into policy chips rather than dropped.
  */
-function readGrounding(meta: Record<string, unknown> | null): ThreadGroundingChip[] {
+function readGrounding(meta: Record<string, unknown> | null, locale: Locale): ThreadGroundingChip[] {
   const raw = meta?.grounding;
   const chips: ThreadGroundingChip[] = [];
 
@@ -472,7 +486,7 @@ function readGrounding(meta: Record<string, unknown> | null): ThreadGroundingChi
         detail: typeof record.detail === "string" ? record.detail : "",
         id: typeof record.id === "string" ? record.id : null,
         observedAtLabel:
-          typeof record.observedAt === "string" ? formatAgeKo(record.observedAt) : null,
+          typeof record.observedAt === "string" ? formatAge(locale, record.observedAt) : null,
       });
     }
   }

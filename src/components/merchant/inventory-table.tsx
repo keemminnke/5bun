@@ -6,8 +6,9 @@ import { ConfidencePill } from "@/components/confidence";
 import { RiskPill } from "@/components/status";
 import { Badge, Button, Chip, EmptyState, SectionHeading, cx } from "@/components/ui";
 import { freshnessLabel, mt, sourceLabel } from "@/lib/i18n-merchant";
+import { colorLabel } from "@/lib/labels";
 import type { Locale } from "@/lib/types";
-import { formatDateTimeKo } from "@/lib/time";
+import { formatStamp } from "@/lib/time";
 import type { InventoryHealthRow } from "@/lib/types";
 
 /**
@@ -94,7 +95,7 @@ export function InventoryTable({
         subtitle={t("수량을 저장하면 출처가 점주 직접 확인으로 바뀌고 마지막 확인 시각이 갱신됩니다.")}
         action={
           <Chip className="tnum">
-            총 {rows.length}개 · 저재고 {lowStock} · 오래된 정보 {stale}
+            {`${t("총")} ${rows.length} · ${t("저재고")} ${lowStock} · ${t("오래된 정보")} ${stale}`}
           </Chip>
         }
       />
@@ -123,7 +124,7 @@ export function InventoryTable({
           >
             <span>{t("상품")}</span>
             <span>{t("실물 · 예약 · 가능")}</span>
-            <span>출처</span>
+            <span>{t("출처")}</span>
             <span>{t("마지막 확인")}</span>
             <span>{t("신뢰도")}</span>
             <span className="text-right">{t("수정")}</span>
@@ -193,7 +194,7 @@ function InventoryRow({
           {row.product.name}
         </p>
         <p className="truncate text-[11px] text-[var(--color-muted)]">
-          {row.product.brand} · {row.product.color} · {row.product.size} ·{" "}
+          {row.product.brand} · {colorLabel(locale, row.product.color)} · {row.product.size} ·{" "}
           <span className="font-mono">{row.product.sku}</span>
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -243,7 +244,7 @@ function InventoryRow({
         <span className="mr-1 text-[11px] text-[var(--color-muted)] md:hidden">{t("마지막 확인")}</span>
         {freshnessLabel(locale, row.source, row.confidence.ageMinutes)}
         <span className="ml-1 text-[11px] text-[var(--color-muted)]">
-          ({formatDateTimeKo(row.observedAt)})
+          ({formatStamp(locale, row.observedAt)})
         </span>
       </p>
 
@@ -259,7 +260,7 @@ function InventoryRow({
         }}
       >
         <label className="sr-only" htmlFor={`qty-${productId}`}>
-          {row.product.name} 실물 수량
+          {row.product.name} · {t("실물 수량")}
         </label>
         <input
           id={`qty-${productId}`}

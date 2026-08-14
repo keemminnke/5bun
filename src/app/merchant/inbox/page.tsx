@@ -1,17 +1,14 @@
 import Link from "next/link";
 import { PageShell } from "@/components/site-header";
-import {
-  CASE_CATEGORY_LABELS,
-  CaseStatusPill,
-  PriorityPill,
-} from "@/components/status";
+import { CaseStatusPill, PriorityPill } from "@/components/status";
 import { Badge, Card, MockNote, SectionHeading, Stat, cx } from "@/components/ui";
 import { listCases, type CaseSummary } from "@/lib/customer/service";
 import { DEMO_STORE_ID } from "@/lib/session";
-import { formatAgeKo, formatDateTimeKo, nowIso, seoulDateKey } from "@/lib/time";
+import { formatAge, formatStamp, nowIso, seoulDateKey } from "@/lib/time";
 
-import { mt } from "@/lib/i18n-merchant";
+import { mt, statusDict } from "@/lib/i18n-merchant";
 import { getLocale } from "@/lib/locale";
+import type { Locale } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -97,28 +94,30 @@ export default async function MerchantInboxPage({
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat
-          label="오늘 문의"
+          label={t("오늘 문의")}
           value={todayCount}
-          hint={`전체 ${cases.length}건 누적`}
+          hint={`${t("누적")} ${cases.length}`}
         />
         <Stat
-          label="자동 처리율"
+          label={t("자동 처리율")}
           value={`${autoRate}%`}
           tone={autoCount > 0 ? "high" : "neutral"}
-          hint={`${cases.length}건 중 ${autoCount}건 자동 완료`}
+          hint={`${autoCount} / ${cases.length} ${t("자동 완료")}`}
         />
         <Stat
-          label="평균 첫 응답"
-          value={avgFirstResponse === null ? "—" : `${avgFirstResponse}초`}
+          label={t("평균 첫 응답")}
+          value={avgFirstResponse === null ? "—" : secs(locale, avgFirstResponse)}
           hint={
-            avgFirstResponse === null ? "기록된 응답 없음" : `${responded.length}건 응답 시간 기준`
+            avgFirstResponse === null
+              ? t("기록된 응답 없음")
+              : `${responded.length} ${t("건 기준")}`
           }
         />
         <Stat
-          label="대기 중"
+          label={t("대기 중")}
           value={waitingCount}
           tone={waitingCount > 0 ? "pink" : "neutral"}
-          hint={`점주 확인 ${needsHumanCount} · 처리 중 ${openCount}`}
+          hint={`${t("점주 확인")} ${needsHumanCount} · ${t("처리 중")} ${openCount}`}
         />
       </div>
 
@@ -138,7 +137,7 @@ export default async function MerchantInboxPage({
                   : "border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-muted)] hover:text-[var(--color-ink-dim)]",
               )}
             >
-              {entry.label}
+              {t(entry.label)}
               <span className="tnum text-[11px] text-[var(--color-muted)]">{count}</span>
             </Link>
           );
@@ -148,25 +147,24 @@ export default async function MerchantInboxPage({
       {visible.length === 0 ? (
         <Card className="px-4 py-10 text-center">
           <p className="text-sm font-medium text-[var(--color-ink-dim)]">
-            이 조건에 해당하는 문의가 없습니다.
+            {t("이 조건에 해당하는 문의가 없습니다.")}
           </p>
           <p className="mt-1 text-xs text-[var(--color-muted)]">
-            고객이 예약 화면에서 문의를 보내면 이 목록에 바로 쌓입니다.
+            {t("고객이 예약 화면에서 문의를 보내면 이 목록에 바로 쌓입니다.")}
           </p>
         </Card>
       ) : (
         <ul className="space-y-2">
           {visible.map((kase) => (
             <li key={kase.id} className="min-w-0">
-              <CaseRow kase={kase} now={now} />
+              <CaseRow kase={kase} now={now} locale={locale} />
             </li>
           ))}
         </ul>
       )}
 
       <MockNote>
-        고객 문의는 웹 채팅 시뮬레이션이며, 자동 처리 여부와 첫 응답 시간은 서버에 기록된 값을 그대로
-        집계한 것입니다.
+        {t("고객 문의는 웹 채팅 시뮬레이션이며, 자동 처리 여부와 첫 응답 시간은 서버에 기록된 값을 그대로 집계한 것입니다.")}
       </MockNote>
     </PageShell>
   );
@@ -180,7 +178,8 @@ function compareCases(a: CaseSummary, b: CaseSummary): number {
   return b.createdAt.localeCompare(a.createdAt);
 }
 
-function CaseRow({ kase, now }: { kase: CaseSummary; now: string }) {
+function CaseRow({ kase, now, locale }: { kase: CaseSummary; now: string; locale: Locale }) {
+  const t = (korean: string) => mt(locale, korean);
   const needsHuman = kase.resolutionStatus === "NEEDS_HUMAN";
   return (
     <Link
@@ -197,20 +196,20 @@ function CaseRow({ kase, now }: { kase: CaseSummary; now: string }) {
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge tone={needsHuman ? "pink" : "neutral"}>
-          {CASE_CATEGORY_LABELS[kase.category] ?? kase.category}
+          {statusDict(locale).category[kase.category] ?? kase.category}
         </Badge>
-        <PriorityPill priority={kase.priority} />
-        <CaseStatusPill status={kase.resolutionStatus} />
+        <PriorityPill priority={kase.priority} locale={locale} />
+        <CaseStatusPill status={kase.resolutionStatus} locale={locale} />
         <span
           className="tnum ml-auto shrink-0 text-[11px] text-[var(--color-muted)]"
-          title={formatDateTimeKo(kase.createdAt)}
+          title={formatStamp(locale, kase.createdAt)}
         >
-          {formatAgeKo(kase.createdAt, now)}
+          {formatAge(locale, kase.createdAt, now)}
         </span>
       </div>
 
       <p className="mt-2 text-sm font-semibold text-[var(--color-ink)]">
-        {kase.customerName ?? "익명 고객"}
+        {kase.customerName ?? t("익명 고객")}
         <span className="ml-2 font-mono text-[10px] font-normal text-[var(--color-muted)]">
           {kase.customerSessionId}
         </span>
@@ -221,25 +220,36 @@ function CaseRow({ kase, now }: { kase: CaseSummary; now: string }) {
 
       {kase.lastMessage ? (
         <p className="mt-1 truncate text-[11px] text-[var(--color-muted)]">
-          마지막 메시지 · {kase.lastMessage}
+          {t("마지막 메시지")} · {kase.lastMessage}
         </p>
       ) : null}
 
       {kase.handoffReason ? (
         <p className="mt-2 rounded-lg border border-[color-mix(in_srgb,var(--color-medium)_35%,transparent)] bg-[color-mix(in_srgb,var(--color-medium)_10%,transparent)] px-2 py-1.5 text-[11px] leading-relaxed text-[var(--color-medium)]">
-          점주 인계 사유 · {kase.handoffReason}
+          {t("점주 인계 사유")} · {kase.handoffReason}
         </p>
       ) : null}
 
       <p className="tnum mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[var(--color-muted)]">
         <span>
-          첫 응답{" "}
-          {kase.firstResponseSeconds === null ? "기록 없음" : `${kase.firstResponseSeconds}초`}
+          {t("첫 응답")}{" "}
+          {kase.firstResponseSeconds === null
+            ? t("기록 없음")
+            : secs(locale, kase.firstResponseSeconds)}
         </span>
-        <span>메시지 {kase.messageCount}건</span>
-        {kase.relatedHoldId ? <span>예약 연결됨</span> : null}
+        <span>
+          {t("메시지")} {kase.messageCount}
+        </span>
+        {kase.relatedHoldId ? <span>{t("예약 연결됨")}</span> : null}
         <span className="font-mono text-[10px]">{kase.id}</span>
       </p>
     </Link>
   );
+}
+
+/** "12초" / "12s" / "12 秒" — the measurement is one number either way. */
+function secs(locale: Locale, seconds: number): string {
+  if (locale === "en") return `${seconds}s`;
+  if (locale === "zh") return `${seconds} 秒`;
+  return `${seconds}초`;
 }

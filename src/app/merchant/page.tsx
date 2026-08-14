@@ -11,7 +11,7 @@ import { countLiveChecksToday } from "@/lib/inventory/verification";
 import { getInventoryHealth } from "@/lib/merchant/operations";
 import { DEMO_MERCHANT_USER_ID, DEMO_MERCHANT_USER_NAME, DEMO_STORE_ID } from "@/lib/session";
 import { nowIso, seoulDateKey } from "@/lib/time";
-import { merchantDict } from "@/lib/i18n-merchant";
+import { merchantDict, mt } from "@/lib/i18n-merchant";
 import { getLocale } from "@/lib/locale";
 
 /**
@@ -116,8 +116,7 @@ export default async function MerchantDashboardPage() {
       <InventoryTable rows={inventory} storeId={DEMO_STORE_ID} locale={locale} />
 
       <MockNote>
-        상점·재고·예약 데이터는 프로토타입용 가상 데이터입니다. 재고 수량과 확률은 서버 규칙으로
-        계산되며 AI가 만들어내지 않습니다.
+        {mt(locale, "상점·재고·예약 데이터는 프로토타입용 가상 데이터입니다. 재고 수량과 확인 시각은 매장 시스템 조회 결과 그대로이며 AI가 만들어내지 않습니다.")}
       </MockNote>
     </PageShell>
   );

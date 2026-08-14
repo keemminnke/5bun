@@ -5,9 +5,11 @@ import { Card, EmptyState, LinkButton, MockNote } from "@/components/ui";
 import { HoldStatusPill } from "@/components/status";
 import { listHoldsForSession } from "@/lib/holds/service";
 import { getSessionId } from "@/lib/session";
-import { formatClockKo, formatDateTimeKo } from "@/lib/time";
+import { formatClock, formatStamp } from "@/lib/time";
 import { dict } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
+import type { Locale } from "@/lib/types";
+import { qty, won } from "@/lib/merchant/prose";
 
 export const dynamic = "force-dynamic";
 
@@ -59,10 +61,10 @@ export default async function ReservationsPage() {
                         {hold.product.name}
                       </p>
                       <p className="mt-0.5 truncate text-[12px] text-[var(--color-ink-soft)]">
-                        {hold.store.name} · 도보 {hold.walkingMinutes}분
+                        {hold.store.name} · {walk(locale, hold.walkingMinutes)}
                       </p>
                     </div>
-                    <HoldStatusPill status={hold.status} />
+                    <HoldStatusPill status={hold.status} locale={locale} />
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px]">
@@ -72,10 +74,10 @@ export default async function ReservationsPage() {
                     </span>
                     <span className="tnum inline-flex items-center gap-1.5 text-[var(--color-ink-soft)]">
                       <LineIcon name="clock" className="h-3.5 w-3.5" />
-                      {t.until(formatClockKo(hold.expiresAt))}
+                      {t.until(formatClock(locale, hold.expiresAt))}
                     </span>
                     <span className="tnum text-[var(--color-muted)]">
-                      {hold.quantity}개 · {(hold.product.price * hold.quantity).toLocaleString("ko-KR")}원
+                      {qty(locale, hold.quantity)} · {won(locale, hold.product.price * hold.quantity)}
                     </span>
                   </div>
                 </Card>
@@ -97,10 +99,10 @@ export default async function ReservationsPage() {
                       {hold.product.name}
                     </p>
                     <p className="truncate text-[11px] text-[var(--color-muted)]">
-                      {hold.store.name} · {formatDateTimeKo(hold.createdAt)}
+                      {hold.store.name} · {formatStamp(locale, hold.createdAt)}
                     </p>
                   </div>
-                  <HoldStatusPill status={hold.status} />
+                  <HoldStatusPill status={hold.status} locale={locale} />
                 </div>
               </Link>
             ))}
@@ -115,4 +117,11 @@ export default async function ReservationsPage() {
       </div>
     </PageShell>
   );
+}
+
+/** "도보 7분" / "7 min walk" / "步行 7 分钟" — the same minutes, three ways to read them. */
+function walk(locale: Locale, minutes: number): string {
+  if (locale === "en") return `${minutes} min walk`;
+  if (locale === "zh") return `步行 ${minutes} 分钟`;
+  return `도보 ${minutes}분`;
 }

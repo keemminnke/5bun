@@ -9,8 +9,15 @@ import { newId, newPickupCode } from "@/lib/ids";
 import { applyMovement, getAvailability } from "@/lib/inventory/availability";
 import { verifyStock } from "@/lib/inventory/verification";
 import { findSubstitutes } from "@/lib/search/service";
+import { freshnessLabel } from "@/lib/i18n-merchant";
 import {
-  formatAgeKo,
+  holdGrantedSentence,
+  holdPendingSentence,
+  shortStockSentence,
+} from "@/lib/merchant/prose";
+import {
+  formatAge,
+  formatClock,
   formatClockKo,
   isPast,
   isoPlusMinutes,
@@ -20,6 +27,7 @@ import {
 } from "@/lib/time";
 import type {
   HoldDecision,
+  Locale,
   HoldRequestMessage,
   HoldResponseMessage,
   HoldView,
@@ -138,6 +146,7 @@ export function requestHold(
     const existing = db.select().from(holds).where(eq(holds.idempotencyKey, idempotencyKey)).get();
     if (existing) return replayResponse(msg.request_id, existing, now);
 
+    const language: Locale = msg.language ?? "ko";
     const availability = getAvailability(msg.store_id, msg.product_id, { now, skipExpiry: true });
     const age = availability.confidence.ageMinutes;
     const maxAge = getEnv().holdMaxSnapshotAgeMinutes;
@@ -146,7 +155,12 @@ export function requestHold(
     const snapshotStale = age > maxAge || (connectorWeak && age > DEGRADED_MAX_SNAPSHOT_AGE_MINUTES);
 
     if (availability.available < quantity) {
-      const detail = `${availability.confidence.freshnessLabel} 기준 예약 가능 수량이 ${availability.available}개여서 ${quantity}개 예약은 어렵습니다.`;
+      const detail = shortStockSentence(
+        language,
+        freshnessLabel(language, availability.source, availability.confidence.ageMinutes),
+        availability.available,
+        quantity,
+      );
       return rejection(
         msg,
         now,
@@ -160,8 +174,14 @@ export function requestHold(
     const status: HoldStatus = snapshotStale ? "PENDING_MERCHANT" : "CONFIRMED";
     const reason = snapshotStale ? "SNAPSHOT_STALE" : "STOCK_AVAILABLE";
     const reasonDetail = snapshotStale
-      ? `재고 정보가 ${formatAgeKo(availability.observedAt, now)} 기준이라 점주 확인이 필요합니다. 확인 전까지 ${quantity}개를 잡아둡니다.`
-      : `${availability.confidence.freshnessLabel} 기준 재고 ${availability.available}개 중 ${quantity}개를 ${formatClockKo(requestedUntil)}까지 예약했습니다.`;
+      ? holdPendingSentence(language, formatAge(language, availability.observedAt, now), quantity)
+      : holdGrantedSentence(
+          language,
+          freshnessLabel(language, availability.source, availability.confidence.ageMinutes),
+          availability.available,
+          quantity,
+          formatClock(language, requestedUntil),
+        );
 
     const holdId = newId("hold");
     const pickupCode = newPickupCode();
